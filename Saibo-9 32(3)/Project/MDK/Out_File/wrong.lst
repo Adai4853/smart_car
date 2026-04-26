@@ -1,0 +1,384 @@
+C251 COMPILER V5.60.0,  wrong                                                              12/07/22  16:41:07  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE wrong
+OBJECT MODULE PLACED IN .\Out_File\wrong.obj
+COMPILER INVOKED BY: D:\Software\keil\Keil_v5\C251\BIN\C251.EXE ..\CODE\wrong.c XSMALL INTR2 WARNINGLEVEL(3) BROWSE INCD
+                    -IR(..\..\Libraries\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\seekfree_peripheral;..\CODE;..\USER\inc;
+                    -..\USER\src) DEBUG PRINT(.\Out_File\wrong.lst) TABS(2) OBJECT(.\Out_File\wrong.obj) 
+
+stmt  level    source
+
+    1          #include "headfile.h"
+    2          //快速计算开方
+    3          #define N 10
+    4          AdcDataNode AdcData;
+    5          CyberDataCfgNode CyberData;
+    6          DataShowNode DataShow;
+    7          extern MainStatusNode MainStatus;
+    8          //extern int AD_G_Left,AD_G_LeftM,AD_G_Middle,AD_G_RightM,AD_G_Right,AD_G_Left2,AD_G_Middle2,AD_G_Right2;
+    9          
+   10          int16 i,j,temp;
+   11          //int AD_min[8]={12};//电感最小位置值
+   12          //int AD_max[8]={3558};//电感最大位置值
+   13          int16 ave[6]={0}; 
+   14          int16 adc_wow[8];
+   15          int16 ADC[8]={0,0,0,0,0,0,0,0};
+   16          //int16 ADC_MAX[8]={2405,2411,1890,2411,2405,2432,2322,2432}; //四路电感最大值
+   17          //int16 ADC_MAX[8]={2454,2683,2540,2683,2454,2604,2481,2604}; //四路电感最大值
+   18          //int16 ADC_MAX[8]={2146,2104,2350,2485,2494,2469,2500,2195}; //四路电感最大值
+   19          int16 ADC_MAX[8]={1744,2528,1485,2481,1531,2501,2471,2653}; //四路电感最大值
+   20          int16 ADC_MIN[8]={0,0,0,0,0,0,0,0};//四路电感最小值
+   21          float error1=0;
+   22          float error2=0;
+   23          float wrong_1=0;
+   24          float wrong1=0;
+   25          float wrong2=0;
+   26          int error_sum[11];
+   27            int sum_err;
+   28          #define FILTER_N1 4
+   29          float filter_err[FILTER_N1+1];
+   30          int filter_buf_ad[FILTER_N1+1];
+   31            void ADC_COL(void)
+   32          {
+   33   1          AdcData.left   = adc_once(ADC_P05,ADC_12BIT);//adc1 
+   34   1          AdcData.LM     = adc_once(ADC_P03,ADC_12BIT);//adc2
+   35   1          AdcData.middle = adc_once(ADC_P02,ADC_12BIT);//adc3
+   36   1          AdcData.RM     = adc_once(ADC_P01,ADC_12BIT);//adc4
+   37   1          AdcData.Right  = adc_once(ADC_P00,ADC_12BIT);//adc5
+   38   1        
+   39   1          AdcData.right2  = adc_once(ADC_P13,ADC_12BIT);//adc8
+   40   1          AdcData.middle2 = adc_once(ADC_P15,ADC_12BIT);//adc7
+   41   1          AdcData.left2   = adc_once(ADC_P14,ADC_12BIT);//adc6
+   42   1         }//采集
+   43            
+   44             char code coe[10] = {1,2,3,4,5,6,7,8,9,10};//加权系数表
+   45             char code sum_coe =55;
+   46             char c=0;
+   47             int16 value_buf[6][10];
+   48          
+   49          
+   50          #define FILTER_N 5
+   51          int filter_buf[9][FILTER_N + 1];
+   52          int Filter(int filter_value,int numb) {
+   53   1        int i;
+   54   1        int filter_sum[9] = {0};
+   55   1        filter_buf[numb][FILTER_N] = filter_value;
+   56   1        for(i = 0; i < FILTER_N; i++) {
+   57   2          filter_buf[numb][i] = filter_buf[numb][i + 1]; // 所有数据左移，低位仍掉
+C251 COMPILER V5.60.0,  wrong                                                              12/07/22  16:41:07  PAGE 2   
+
+   58   2          filter_sum[numb] += (i+1)*filter_buf[numb][i]/3;//权重
+   59   2        }
+   60   1        return (int)(filter_sum[numb] / FILTER_N);
+   61   1      }
+   62          
+   63          void ADC_Filter(void){
+   64   1      //    CyberData.adcL  =  Med_Avg_Filter(ADC_P05);
+   65   1      //  CyberData.adcLM = Med_Avg_Filter(ADC_P03);
+   66   1      //  CyberData.adcM  = Med_Avg_Filter(ADC_P02);
+   67   1      //  CyberData.adcRM = Med_Avg_Filter(ADC_P01);
+   68   1      //  CyberData.adcR  = Med_Avg_Filter(ADC_P00);
+   69   1      //  
+   70   1      //  CyberData.adcL2  = Med_Avg_Filter(ADC_P14);
+   71   1      //  CyberData.adcM2  = Med_Avg_Filter(ADC_P15);
+   72   1      //  CyberData.adcR2  = Med_Avg_Filter(ADC_P13);
+   73   1      //  
+   74   1      //  CyberData.adcL  = Filter(CyberData.adcL,0);
+   75   1      //  CyberData.adcLM = Filter(CyberData.adcLM,1);
+   76   1      //  CyberData.adcM  = Filter(CyberData.adcM,2);
+   77   1      //  CyberData.adcRM = Filter(CyberData.adcRM,3);
+   78   1      //  CyberData.adcR  = Filter(CyberData.adcR,4);
+   79   1      //  
+   80   1      //  CyberData.adcL2  = Filter(CyberData.adcL2,5);
+   81   1      //  CyberData.adcM2  = Filter(CyberData.adcM2,6);
+   82   1      //  CyberData.adcR2  = Filter(CyberData.adcR2,7);
+   83   1        
+   84   1        CyberData.adcL  = Filter(AdcData.left,0);
+   85   1        CyberData.adcLM = Filter(AdcData.LM,1);
+   86   1        CyberData.adcM  = Filter(AdcData.middle,2);
+   87   1        CyberData.adcRM = Filter(AdcData.RM,3);
+   88   1        CyberData.adcR  = Filter(AdcData.Right,4);
+   89   1        
+   90   1        CyberData.adcL2  = Filter(AdcData.left2,5);
+   91   1        CyberData.adcM2  = Filter(AdcData.middle2,6);
+   92   1        CyberData.adcR2  = Filter(AdcData.right2,7);
+   93   1        
+   94   1        
+   95   1        adc_wow[0] =  CyberData.adcL;
+   96   1        adc_wow[1]=  CyberData.adcLM;
+   97   1        adc_wow[2]=CyberData.adcM  ;
+   98   1        adc_wow[3]= CyberData.adcRM ;
+   99   1        adc_wow[4]= CyberData.adcR  ;
+  100   1        adc_wow[5]= CyberData.adcL2;
+  101   1        adc_wow[6]= CyberData.adcM2;
+  102   1        adc_wow[7] = CyberData.adcR2;
+  103   1      }
+  104          
+  105          
+  106          //void ADC_Filter(void){
+  107          //  static int sum_t = 0;
+  108          //  sum_t++;
+  109          //  if(sum_t<5)
+  110          //  {
+  111          //  CyberData.adcL  += (AdcData.left);
+  112          //  CyberData.adcLM += (AdcData.LM);
+  113          //  CyberData.adcM  += (AdcData.middle);
+  114          //  CyberData.adcRM += (AdcData.RM);
+  115          //  CyberData.adcR  += (AdcData.Right);
+  116          //  
+  117          //  CyberData.adcL2  += (AdcData.left2);
+  118          //  CyberData.adcM2  += (AdcData.middle2);
+  119          //  CyberData.adcR2  += (AdcData.right2);
+  120          //  }
+  121          //  else{
+  122          //  CyberData.adcL  = Filter(CyberData.adcL,0)/5;
+  123          //  CyberData.adcLM = Filter(CyberData.adcLM,1)/5;
+C251 COMPILER V5.60.0,  wrong                                                              12/07/22  16:41:07  PAGE 3   
+
+  124          //  CyberData.adcM  = Filter(CyberData.adcM,2)/5;
+  125          //  CyberData.adcRM = Filter(CyberData.adcRM,3)/5;
+  126          //  CyberData.adcR  = Filter(CyberData.adcR,4)/5;
+  127          //  
+  128          //  CyberData.adcL2  = Filter(CyberData.adcL2,5)/5;
+  129          //  CyberData.adcM2  = Filter(CyberData.adcM2,6)/5;
+  130          //  CyberData.adcR2  = Filter(CyberData.adcR2,7)/5;
+  131          //  
+  132          //  adc_wow[0] =  CyberData.adcL;
+  133          //  adc_wow[1]=  CyberData.adcLM;
+  134          //  adc_wow[2]=CyberData.adcM  ;
+  135          //  adc_wow[3]= CyberData.adcRM ;
+  136          //  adc_wow[4]= CyberData.adcR  ;
+  137          //  adc_wow[5]= CyberData.adcL2;
+  138          //  adc_wow[6]= CyberData.adcM2;
+  139          //  adc_wow[7] = CyberData.adcR2;
+  140          //  sum_t=0;
+  141          //  }
+  142          //}
+  143          
+  144          void APP_DataShow(void){
+  145   1        DataShow.left1 =  CyberData.adcL  ;
+  146   1        DataShow.LM1   =  CyberData.adcLM ;
+  147   1        DataShow.middle1 =CyberData.adcM  ;
+  148   1        DataShow.RM1    = CyberData.adcRM ;
+  149   1        DataShow.Right1 = CyberData.adcR  ;
+  150   1        
+  151   1        DataShow.left2 = CyberData.adcL2;
+  152   1        DataShow.middle2 = CyberData.adcM2;
+  153   1        DataShow.right2 = CyberData.adcR2;
+  154   1        
+  155   1        for(i=0;i<8;i++)
+  156   1        data2[i] = ADC[i];
+  157   1        data2[8] = (int)MainStatus;
+  158   1        data2[9] = (int)(100*error1);
+  159   1        data3[0] = (int)(100*EncoderData.rightLength);
+  160   1        data3[1] = (int)(100*EncoderData.leftLength);
+  161   1      }
+  162          
+  163          
+  164          void ADC_Value()
+  165          {
+  166   1        ADC_Normalization1(adc_wow);
+  167   1        dianganqiangdu=ADC[0]+ADC[1]+ADC[2]+ADC[3]+ADC[4];
+  168   1      }
+  169          
+  170          void ADC_Scan(void)
+  171          {
+  172   1      
+  173   1           for(j=0;j<8;j++)
+  174   1         {  
+  175   2      //     for(i=0;i<1000;i++)  
+  176   2      //     {       
+  177   2             if(adc_wow[j] > AD_max[j]) 
+  178   2             AD_max[j] = adc_wow[j];
+  179   2             if(adc_wow[j] < AD_min[j])
+  180   2             AD_min[j] = adc_wow[j];
+  181   2      //     }
+  182   2        }
+  183   1      //   if(AD_max[0]>AD_max[4])
+  184   1      //   {ADC_MAX[0]=AD_max[0];
+  185   1      //   ADC_MAX[4]=AD_max[0];}
+  186   1      //   else
+  187   1      //   {ADC_MAX[0]=AD_max[4];
+  188   1      //   ADC_MAX[4]=AD_max[4];}
+  189   1      //   if(AD_max[1]>AD_max[3])
+C251 COMPILER V5.60.0,  wrong                                                              12/07/22  16:41:07  PAGE 4   
+
+  190   1      //   {ADC_MAX[1]=AD_max[1];
+  191   1      //   ADC_MAX[3]=AD_max[1];}
+  192   1      //   else
+  193   1      //   {ADC_MAX[1]=AD_max[3];
+  194   1      //   ADC_MAX[3]=AD_max[3];}
+  195   1      //   if(AD_max[5]>AD_max[7])
+  196   1      //   { ADC_MAX[5]=AD_max[5];
+  197   1      //   ADC_MAX[7]=AD_max[5];}
+  198   1      //   else
+  199   1      //   {ADC_MAX[5]=AD_max[7];
+  200   1      //   ADC_MAX[7]=AD_max[7];}
+  201   1      
+  202   1      //   ADC_MAX[6]=AD_max[6];
+  203   1      //   ADC_MAX[2]=AD_max[2];
+  204   1      //   
+  205   1      //   if(AD_min[0]<AD_min[4])
+  206   1      //   {ADC_MIN[0]=AD_min[0];
+  207   1      //   ADC_MIN[4]=AD_min[0];}
+  208   1      //   else
+  209   1      //   {ADC_MIN[0]=AD_min[4];
+  210   1      //   ADC_MIN[4]=AD_min[4];}
+  211   1      //   if(AD_min[1]<AD_min[3])
+  212   1      //   {ADC_MIN[1]=AD_min[1];
+  213   1      //   ADC_MIN[3]=AD_min[1];}
+  214   1      //   else
+  215   1      //   {ADC_MIN[1]=AD_min[3];
+  216   1      //   ADC_MIN[3]=AD_min[3];}
+  217   1      //   if(AD_min[5]<AD_min[7])
+  218   1      //   {ADC_MIN[5]=AD_min[5];
+  219   1      //   ADC_MIN[7]=AD_min[5];}
+  220   1      //   else
+  221   1      //   {ADC_MIN[5]=AD_min[7]; 
+  222   1      //   ADC_MIN[7]=AD_min[7];}
+  223   1      //   
+  224   1      //   ADC_MIN[6]=AD_min[6];
+  225   1      //   ADC_MIN[2]=AD_min[2];
+  226   1      }
+  227          
+  228          /*************电感中位值滤波***********/
+  229          
+  230          int Filter1(int16 ad_val) {
+  231   1        int i, j;
+  232   1        int filter_temp, filter_sum = 0;
+  233   1        
+  234   1       filter_buf_ad[FILTER_N] = ad_val;
+  235   1        for(i = 0; i < FILTER_N1; i++) {
+  236   2          filter_buf_ad[i] = filter_buf_ad[i+1];
+  237   2          
+  238   2        }
+  239   1        // 采样值从小到大排列（冒泡法）
+  240   1        for(j = 0; j < FILTER_N1 - 1; j++) {
+  241   2          for(i = 0; i < FILTER_N1 - 1 - j; i++) {
+  242   3            if(filter_buf_ad[i] > filter_buf_ad[i + 1]) {
+  243   4              filter_temp = filter_buf_ad[i];
+  244   4              filter_buf_ad[i] = filter_buf_ad[i + 1];
+  245   4              filter_buf_ad[i + 1] = filter_temp;
+  246   4            }
+  247   3          }
+  248   2        }
+  249   1        // 去除最大最小极值后求平均
+  250   1        for(i = 1; i < FILTER_N1 - 1; i++) filter_sum += filter_buf_ad[i];
+  251   1        return filter_sum / (FILTER_N1 - 2);
+  252   1      }
+  253          
+  254          /*************error中位值滤波***********/
+  255          float Filter_error(int16 err_val) {
+C251 COMPILER V5.60.0,  wrong                                                              12/07/22  16:41:07  PAGE 5   
+
+  256   1        int i, j;
+  257   1        float filter_temp, filter_sum = 0;
+  258   1        
+  259   1       filter_err[FILTER_N] = err_val;
+  260   1        for(i = 0; i < FILTER_N1; i++) {
+  261   2          filter_err[i] = filter_err[i+1];
+  262   2          
+  263   2        }
+  264   1        // 采样值从小到大排列（冒泡法）
+  265   1        for(j = 0; j < FILTER_N1 - 1; j++) {
+  266   2          for(i = 0; i < FILTER_N1 - 1 - j; i++) {
+  267   3            if(filter_err[i] > filter_err[i + 1]) {
+  268   4              filter_temp = filter_err[i];
+  269   4              filter_err[i] = filter_err[i + 1];
+  270   4              filter_err[i + 1] = filter_temp;
+  271   4            }
+  272   3          }
+  273   2        }
+  274   1        // 去除最大最小极值后求平均
+  275   1        for(i = 1; i < FILTER_N1 - 1; i++) filter_sum += filter_err[i];
+  276   1        return filter_sum / (FILTER_N1 - 2);
+  277   1      }
+  278          
+  279          int ave_fil(int16 filter_value,int numb)
+  280          {
+  281   1        int16 ave_ad[5][8];
+  282   1        int16 avee;
+  283   1        int16 sum=0;
+  284   1        ave_ad[4][numb] = filter_value;
+  285   1        for(i = 0; i < FILTER_N1; i++) {
+  286   2          ave_ad[i][numb] = ave_ad[i + 1][numb]; // 所有数据左移，低位仍掉
+  287   2        }
+  288   1        
+  289   1        
+  290   1          for (j=0;j<5;j++)
+  291   1          {
+  292   2            if(ave_ad[j][numb]>ave_ad[j+1][numb])
+  293   2            {
+  294   3              temp = ave_ad[j][numb];
+  295   3              ave_ad[j][numb] = ave_ad[j+1][numb];
+  296   3              ave_ad[j+1][numb]  = temp;
+  297   3            }
+  298   2          }
+  299   1        //冒泡排序
+  300   1        
+  301   1        
+  302   1          sum = ave_ad[1][numb] + ave_ad[2][numb] + ave_ad[3][numb];//去掉首尾
+  303   1          avee = (unsigned int)(sum/3);
+  304   1          return avee;
+  305   1      }//中值滤波
+  306          
+  307          //#define N 5
+  308          unsigned int Med_Avg_Filter(int place)
+  309          {
+  310   1          unsigned int count, i, j, temp;
+  311   1          unsigned int value_buf[N];
+  312   1          int  ad_sum= 0;
+  313   1          //采样N次
+  314   1          for( count = 0; count < N; count++ )
+  315   1          {
+  316   2              value_buf[count] = adc_once(place,ADC_12BIT);
+  317   2          }
+  318   1      /*=========================冒泡排序升序==========================*///舍弃最大值和最小值   
+  319   1          for( j = 0; j < N - 1; j++ )
+  320   1          {
+  321   2              for( i = 0; i < N - j - 1; i++ )
+C251 COMPILER V5.60.0,  wrong                                                              12/07/22  16:41:07  PAGE 6   
+
+  322   2              {
+  323   3                  if( value_buf[i] > value_buf[i + 1] )
+  324   3                  {
+  325   4                      temp = value_buf[i];
+  326   4                      value_buf[i] = value_buf[i + 1];
+  327   4                      value_buf[i + 1] = temp;
+  328   4                  }
+  329   3              }
+  330   2          }
+  331   1          //求中间项的和
+  332   1          for( count = 1; count < N - 1; count++ )
+  333   1          {
+  334   2              ad_sum+= value_buf[count];
+  335   2          }
+  336   1          return (ad_sum/( N -2 ));
+  337   1      }
+  338          
+*** WARNING C183 IN LINE 283 OF ..\CODE\wrong.c: dead assignment eliminated
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =      1217     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =    ------     ------
+  xdata-const size     =    ------     ------
+  edata size           =       473        120
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =       139     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  1 WARNING(S),  0 ERROR(S)

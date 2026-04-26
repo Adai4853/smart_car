@@ -1,0 +1,1284 @@
+C251 COMPILER V5.60.0,  SEEKFREE_18TFT                                                     12/07/22  16:41:04  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE SEEKFREE_18TFT
+OBJECT MODULE PLACED IN .\Out_File\SEEKFREE_18TFT.obj
+COMPILER INVOKED BY: D:\Software\keil\Keil_v5\C251\BIN\C251.EXE ..\..\Libraries\seekfree_peripheral\SEEKFREE_18TFT.c XSM
+                    -ALL INTR2 WARNINGLEVEL(3) BROWSE INCDIR(..\..\Libraries\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\see
+                    -kfree_peripheral;..\CODE;..\USER\inc;..\USER\src) DEBUG PRINT(.\Out_File\SEEKFREE_18TFT.lst) TABS(2) OBJECT(.\Out_File\S
+                    -EEKFREE_18TFT.obj) 
+
+stmt  level    source
+
+    1          /********************************************************************************************************
+             -*************
+    2           * COPYRIGHT NOTICE
+    3           * Copyright (c) 2018,逐飞科技
+    4           * All rights reserved.
+    5           * 技术讨论QQ群：一群：179029047(已满)  二群：244861897
+    6           *
+    7           * 以下所有内容版权均属逐飞科技所有，未经允许不得用于商业用途，
+    8           * 欢迎各位使用并传播本程序，修改内容时必须保留逐飞科技的版权声明。
+    9           *
+   10           * @file          TFT
+   11           * @company       成都逐飞科技有限公司
+   12           * @author        逐飞科技(QQ3184284598)
+   13           * @version       查看doc内version文件 版本说明
+   14           * @Software    MDK FOR C251 V5.60
+   15           * @Taobao      https://seekfree.taobao.com/
+   16           * @date          2018-05-24
+   17           * @note    
+   18                    接线定义：
+   19                    ------------------------------------ 
+   20                    模块管脚            单片机管脚
+   21                    SCL                 查看TFT_SCL宏定义的引脚     硬件SPI引脚不可随意切换
+   22                    SDA                 查看TFT_SDA宏定义的引脚     硬件SPI引脚不可随意切换
+   23                    RES                 查看REST_PIN宏定义的引脚    
+   24                    DC                  查看DC_PIN宏定义的引脚  
+   25                    CS                  查看TFT_CS宏定义的引脚      硬件SPI引脚不可随意切换
+   26                    
+   27                    电源引脚
+   28                    BL  3.3V电源（背光控制引脚，也可以接PWM来控制亮度）
+   29                    VCC 3.3V电源
+   30                    GND 电源地
+   31                    最大分辨率128*160
+   32                    ------------------------------------ 
+   33          
+   34           ********************************************************************************************************
+             -************/
+   35          
+   36          
+   37          
+   38          
+   39          
+   40          #include "SEEKFREE_18TFT.h"
+   41          #include "SEEKFREE_FONT.h"
+   42          #include "SEEKFREE_PRINTF.h"
+   43          #include "zf_spi.h"
+   44          #include "zf_delay.h"
+   45          
+   46          //-------------------------------------------------------------------------------------------------------
+             -------------
+   47          //  以下函数是使用软件SPI通信，相比较硬件SPI，软件SPI引脚更加灵活，可以使用任意普通IO
+   48          //-------------------------------------------------------------------------------------------------------
+             -------------
+   49          
+   50          
+   51          
+   52          //-------------------------------------------------------------------------------------------------------
+C251 COMPILER V5.60.0,  SEEKFREE_18TFT                                                     12/07/22  16:41:04  PAGE 2   
+
+             -------------
+   53          //  @brief      内部调用，用户无需关心
+   54          //  @param      void        
+   55          //  @return             
+   56          //  @since      v1.0
+   57          //  Sample usage:               
+   58          //-------------------------------------------------------------------------------------------------------
+             -------------
+   59          void lcd_writeIndex_simspi(uint8 dat)     //写命令
+   60          { 
+   61   1        uint8 i=8;
+   62   1        
+   63   1          TFT_CS_SIMSPI(0);
+   64   1        TFT_DC_SIMSPI(0);
+   65   1        TFT_SCL_SIMSPI(0);
+   66   1        
+   67   1        while(i--)
+   68   1        {
+   69   2          if(dat&0x80){TFT_SDA_SIMSPI(1);}
+   70   2          else{TFT_SDA_SIMSPI(0);}
+   71   2          TFT_SCL_SIMSPI(1);
+   72   2          
+   73   2          TFT_SCL_SIMSPI(0);
+   74   2          dat<<=1;
+   75   2        } 
+   76   1          TFT_CS_SIMSPI(1);
+   77   1      }
+   78          
+   79          //-------------------------------------------------------------------------------------------------------
+             -------------
+   80          //  @brief      内部调用，用户无需关心
+   81          //  @param      void        
+   82          //  @return             
+   83          //  @since      v1.0
+   84          //  Sample usage:               
+   85          //-------------------------------------------------------------------------------------------------------
+             -------------
+   86          void lcd_writeData_simspi(uint8 dat)      //写数据
+   87          {
+   88   1          uint8 i=8;
+   89   1        
+   90   1          TFT_CS_SIMSPI(0);
+   91   1        TFT_DC_SIMSPI(1);
+   92   1        TFT_SCL_SIMSPI(0);
+   93   1        while(i--)
+   94   1        {
+   95   2            if(dat&0x80){TFT_SDA_SIMSPI(1);}
+   96   2            else{TFT_SDA_SIMSPI(0);}
+   97   2            TFT_SCL_SIMSPI(1);
+   98   2          
+   99   2            TFT_SCL_SIMSPI(0);
+  100   2            dat<<=1;
+  101   2        }
+  102   1          TFT_CS_SIMSPI(1);
+  103   1      }
+  104          
+  105          //-------------------------------------------------------------------------------------------------------
+             -------------
+  106          //  @brief      内部调用，用户无需关心
+  107          //  @param      void        
+  108          //  @return             
+  109          //  @since      v1.0
+  110          //  Sample usage:               
+  111          //-------------------------------------------------------------------------------------------------------
+             -------------
+  112          void lcd_writeData_16bit_simspi(uint16 dat) //向液晶屏写一个16位数据
+C251 COMPILER V5.60.0,  SEEKFREE_18TFT                                                     12/07/22  16:41:04  PAGE 3   
+
+  113          {
+  114   1        uint8 i=16;
+  115   1        
+  116   1          TFT_CS_SIMSPI(0);
+  117   1          TFT_DC_SIMSPI(1);
+  118   1          TFT_SCL_SIMSPI(0);
+  119   1        
+  120   1        while(i--)
+  121   1        {
+  122   2            if(dat&0x8000){TFT_SDA_SIMSPI(1);}
+  123   2            else{TFT_SDA_SIMSPI(0);}
+  124   2            TFT_SCL_SIMSPI(1);
+  125   2          
+  126   2            TFT_SCL_SIMSPI(0);
+  127   2            dat<<=1;
+  128   2        }
+  129   1        
+  130   1          TFT_CS_SIMSPI(1);
+  131   1      
+  132   1      }
+  133          
+  134          //-------------------------------------------------------------------------------------------------------
+             -------------
+  135          //  @brief      液晶坐标设置
+  136          //  @param      x_start       坐标x方向的起点
+  137          //  @param      y_start       坐标y方向的起点
+  138          //  @param      x_end         坐标x方向的终点
+  139          //  @param      y_end         坐标y方向的终点
+  140          //  @return     void
+  141          //  @since      v1.0
+  142          //  Sample usage:               lcd_set_region(0,0,10,10);// x、y的起点都是0，终点都是10
+  143          //-------------------------------------------------------------------------------------------------------
+             -------------
+  144          void lcd_set_region_simspi(unsigned int x_start,unsigned int y_start,unsigned int x_end,unsigned int y_en
+             -d)
+  145          { 
+  146   1      
+  147   1          
+  148   1      #if (0 == TFT_DISPLAY_DIR || 1 == TFT_DISPLAY_DIR)
+                   lcd_writeIndex_simspi(0x2a);
+                 lcd_writeData_simspi(0x00);
+                 lcd_writeData_simspi((uint8)(x_start+2));
+                 lcd_writeData_simspi(0x00);
+                 lcd_writeData_simspi((uint8)(x_end+2));
+               
+                 lcd_writeIndex_simspi(0x2b);
+                 lcd_writeData_simspi(0x00);
+                 lcd_writeData_simspi((uint8)(y_start+1));
+                 lcd_writeData_simspi(0x00);
+                 lcd_writeData_simspi((uint8)(y_end+1)); 
+               
+               #elif(2 == TFT_DISPLAY_DIR || 3 == TFT_DISPLAY_DIR)
+  162   1              lcd_writeIndex_simspi(0x2a);
+  163   1        lcd_writeData_simspi(0x00);
+  164   1        lcd_writeData_simspi((uint8)(x_start+1));
+  165   1        lcd_writeData_simspi(0x00);
+  166   1        lcd_writeData_simspi((uint8)(x_end+1));
+  167   1      
+  168   1        lcd_writeIndex_simspi(0x2b);
+  169   1        lcd_writeData_simspi(0x00);
+  170   1        lcd_writeData_simspi((uint8)(y_start+2));
+  171   1        lcd_writeData_simspi(0x00);
+  172   1        lcd_writeData_simspi((uint8)(y_end+2)); 
+  173   1      
+  174   1      #endif
+  175   1          
+C251 COMPILER V5.60.0,  SEEKFREE_18TFT                                                     12/07/22  16:41:04  PAGE 4   
+
+  176   1          lcd_writeIndex_simspi(0x2c);
+  177   1      }
+  178          
+  179          //-------------------------------------------------------------------------------------------------------
+             -------------
+  180          //  @brief      液晶清屏函数
+  181          //  @param      color         颜色设置
+  182          //  @return     void
+  183          //  @since      v1.0
+  184          //  Sample usage:               lcd_clear(YELLOW);// 全屏设置为黄色
+  185          //-------------------------------------------------------------------------------------------------------
+             -------------
+  186          void lcd_clear_simspi(int color)
+  187          {
+  188   1        uint8 i,j;
+  189   1        lcd_set_region_simspi(0,0,TFT_X_MAX-1,TFT_Y_MAX-1);
+  190   1        for (i=0;i<TFT_Y_MAX;i++)
+  191   1            for (j=0;j<TFT_X_MAX;j++)
+  192   1                lcd_writeData_16bit_simspi(color);
+  193   1      }
+  194          
+  195          
+  196          //-------------------------------------------------------------------------------------------------------
+             -------------
+  197          //  @brief      液晶初始化
+  198          //  @return     void
+  199          //  @since      v1.0
+  200          //  Sample usage:               
+  201          //-------------------------------------------------------------------------------------------------------
+             -------------
+  202          void lcd_init_simspi(void)
+  203          { 
+  204   1        
+  205   1        
+  206   1          TFT_REST_SIMSPI(0);
+  207   1          delay_ms(10);
+  208   1          TFT_REST_SIMSPI(1);
+  209   1          delay_ms(120);
+  210   1          lcd_writeIndex_simspi(0x11);
+  211   1          delay_ms(120);
+  212   1      
+  213   1          lcd_writeIndex_simspi(0xB1); 
+  214   1          lcd_writeData_simspi(0x01); 
+  215   1          lcd_writeData_simspi(0x2C); 
+  216   1          lcd_writeData_simspi(0x2D); 
+  217   1          
+  218   1          lcd_writeIndex_simspi(0xB2); 
+  219   1          lcd_writeData_simspi(0x01); 
+  220   1          lcd_writeData_simspi(0x2C); 
+  221   1          lcd_writeData_simspi(0x2D); 
+  222   1          
+  223   1          lcd_writeIndex_simspi(0xB3); 
+  224   1          lcd_writeData_simspi(0x01); 
+  225   1          lcd_writeData_simspi(0x2C); 
+  226   1          lcd_writeData_simspi(0x2D); 
+  227   1          lcd_writeData_simspi(0x01); 
+  228   1          lcd_writeData_simspi(0x2C); 
+  229   1          lcd_writeData_simspi(0x2D); 
+  230   1          
+  231   1          lcd_writeIndex_simspi(0xB4);
+  232   1          lcd_writeData_simspi(0x07); 
+  233   1      
+  234   1          lcd_writeIndex_simspi(0xC0); 
+  235   1          lcd_writeData_simspi(0xA2); 
+  236   1          lcd_writeData_simspi(0x02); 
+  237   1          lcd_writeData_simspi(0x84); 
+C251 COMPILER V5.60.0,  SEEKFREE_18TFT                                                     12/07/22  16:41:04  PAGE 5   
+
+  238   1          lcd_writeIndex_simspi(0xC1); 
+  239   1          lcd_writeData_simspi(0xC5); 
+  240   1          
+  241   1          lcd_writeIndex_simspi(0xC2); 
+  242   1          lcd_writeData_simspi(0x0A); 
+  243   1          lcd_writeData_simspi(0x00); 
+  244   1          
+  245   1          lcd_writeIndex_simspi(0xC3); 
+  246   1          lcd_writeData_simspi(0x8A); 
+  247   1          lcd_writeData_simspi(0x2A); 
+  248   1          lcd_writeIndex_simspi(0xC4); 
+  249   1          lcd_writeData_simspi(0x8A); 
+  250   1          lcd_writeData_simspi(0xEE); 
+  251   1          
+  252   1          lcd_writeIndex_simspi(0xC5);
+  253   1          lcd_writeData_simspi(0x0E); 
+  254   1          
+  255   1          lcd_writeIndex_simspi(0x36);
+  256   1          switch(TFT_DISPLAY_DIR)//y x v
+  257   1          {
+  258   2              case 0: lcd_writeData_simspi(1<<7 | 1<<6 | 0<<5);  break;  //竖屏模式
+  259   2              case 1: lcd_writeData_simspi(0<<7 | 0<<6 | 0<<5);  break;  //竖屏模式  旋转180
+  260   2              case 2: lcd_writeData_simspi(1<<7 | 0<<6 | 1<<5);  break;  //横屏模式
+  261   2              case 3: lcd_writeData_simspi(0<<7 | 1<<6 | 1<<5);  break;  //横屏模式  旋转180
+  262   2          }
+  263   1      
+  264   1          lcd_writeIndex_simspi(0xe0); 
+  265   1          lcd_writeData_simspi(0x0f); 
+  266   1          lcd_writeData_simspi(0x1a); 
+  267   1          lcd_writeData_simspi(0x0f); 
+  268   1          lcd_writeData_simspi(0x18); 
+  269   1          lcd_writeData_simspi(0x2f); 
+  270   1          lcd_writeData_simspi(0x28); 
+  271   1          lcd_writeData_simspi(0x20); 
+  272   1          lcd_writeData_simspi(0x22); 
+  273   1          lcd_writeData_simspi(0x1f); 
+  274   1          lcd_writeData_simspi(0x1b); 
+  275   1          lcd_writeData_simspi(0x23); 
+  276   1          lcd_writeData_simspi(0x37); 
+  277   1          lcd_writeData_simspi(0x00);   
+  278   1          lcd_writeData_simspi(0x07); 
+  279   1          lcd_writeData_simspi(0x02); 
+  280   1          lcd_writeData_simspi(0x10); 
+  281   1          
+  282   1          lcd_writeIndex_simspi(0xe1); 
+  283   1          lcd_writeData_simspi(0x0f); 
+  284   1          lcd_writeData_simspi(0x1b); 
+  285   1          lcd_writeData_simspi(0x0f); 
+  286   1          lcd_writeData_simspi(0x17); 
+  287   1          lcd_writeData_simspi(0x33); 
+  288   1          lcd_writeData_simspi(0x2c); 
+  289   1          lcd_writeData_simspi(0x29); 
+  290   1          lcd_writeData_simspi(0x2e); 
+  291   1          lcd_writeData_simspi(0x30); 
+  292   1          lcd_writeData_simspi(0x30); 
+  293   1          lcd_writeData_simspi(0x39); 
+  294   1          lcd_writeData_simspi(0x3f); 
+  295   1          lcd_writeData_simspi(0x00); 
+  296   1          lcd_writeData_simspi(0x07); 
+  297   1          lcd_writeData_simspi(0x03); 
+  298   1          lcd_writeData_simspi(0x10);  
+  299   1          
+  300   1          lcd_writeIndex_simspi(0x2a);
+  301   1          lcd_writeData_simspi(0x00);
+  302   1          lcd_writeData_simspi(0x00+2);
+  303   1          lcd_writeData_simspi(0x00);
+C251 COMPILER V5.60.0,  SEEKFREE_18TFT                                                     12/07/22  16:41:04  PAGE 6   
+
+  304   1          lcd_writeData_simspi(0x80+2);
+  305   1          
+  306   1          lcd_writeIndex_simspi(0x2b);
+  307   1          lcd_writeData_simspi(0x00);
+  308   1          lcd_writeData_simspi(0x00+3);
+  309   1          lcd_writeData_simspi(0x00);
+  310   1          lcd_writeData_simspi(0x80+3);
+  311   1          
+  312   1          lcd_writeIndex_simspi(0xF0); 
+  313   1          lcd_writeData_simspi(0x01); 
+  314   1          lcd_writeIndex_simspi(0xF6);
+  315   1          lcd_writeData_simspi(0x00); 
+  316   1          
+  317   1          lcd_writeIndex_simspi(0x3A);
+  318   1          lcd_writeData_simspi(0x05); 
+  319   1          lcd_writeIndex_simspi(0x29);
+  320   1      
+  321   1          lcd_clear_simspi(WHITE);//全白
+  322   1      }
+  323          
+  324          //-------------------------------------------------------------------------------------------------------
+             -------------
+  325          //  @brief      液晶画点
+  326          //  @param      x               坐标x方向的起点
+  327          //  @param      y               坐标y方向的起点
+  328          //  @param      dat             需要显示的颜色
+  329          //  @return     void
+  330          //  @since      v1.0
+  331          //  Sample usage:               lcd_drawpoint(0,0,RED);  //坐标0,0画一个红色的点
+  332          //-------------------------------------------------------------------------------------------------------
+             -------------
+  333          void lcd_drawpoint_simspi(uint16 x,uint16 y,uint16 color)
+  334          {
+  335   1          lcd_set_region_simspi(x,y,x,y);
+  336   1          lcd_writeData_16bit_simspi(color);
+  337   1      }
+  338          
+  339          
+  340          
+  341          //-------------------------------------------------------------------------------------------------------
+             -------------
+  342          //  @brief      液晶显示字符
+  343          //  @param      x               坐标x方向的起点 参数范围 0 -（TFT_X_MAX-1）
+  344          //  @param      y               坐标y方向的起点 参数范围 0 -（TFT_Y_MAX/16-1）
+  345          //  @param      dat             需要显示的字符
+  346          //  @return     void
+  347          //  @since      v1.0
+  348          //  Sample usage:               lcd_showchar(0,0,'x');//坐标0,0写一个字符x
+  349          //-------------------------------------------------------------------------------------------------------
+             -------------
+  350          void lcd_showchar_simspi(uint16 x,uint16 y,const int8 dat)
+  351          {
+  352   1        uint8 i,j;
+  353   1        uint8 temp;
+  354   1          
+  355   1        for(i=0; i<16; i++)
+  356   1        {
+  357   2          lcd_set_region_simspi(x,y+i,x+7,y+i);
+  358   2          temp = tft_ascii[dat-32][i];//减32因为是取模是从空格开始取得 空格在ascii中序号是32
+  359   2          for(j=0; j<8; j++)
+  360   2          {
+  361   3            if(temp&0x01) lcd_writeData_16bit_simspi(TFT_PENCOLOR);
+  362   3            else      lcd_writeData_16bit_simspi(TFT_BGCOLOR);
+  363   3            temp>>=1;
+  364   3          }
+  365   2        }
+C251 COMPILER V5.60.0,  SEEKFREE_18TFT                                                     12/07/22  16:41:04  PAGE 7   
+
+  366   1      }
+  367          
+  368          //-------------------------------------------------------------------------------------------------------
+             -------------
+  369          //  @brief      液晶显示字符串
+  370          //  @param      x               坐标x方向的起点  参数范围 0 -（TFT_X_MAX-1）
+  371          //  @param      y               坐标y方向的起点  参数范围 0 -（TFT_Y_MAX/16-1）
+  372          //  @param      dat             需要显示的字符串
+  373          //  @return     void
+  374          //  @since      v1.0
+  375          //  Sample usage:               lcd_showstr(0,0,"seekfree");
+  376          //-------------------------------------------------------------------------------------------------------
+             -------------
+  377          void lcd_showstr_simspi(uint16 x,uint16 y,const int8 dat[])
+  378          {
+  379   1        uint16 j;
+  380   1        
+  381   1        j = 0;
+  382   1        while(dat[j] != '\0')
+  383   1        {
+  384   2          lcd_showchar_simspi(x+8*j,y*16,dat[j]);
+  385   2          j++;
+  386   2        }
+  387   1      }
+  388          
+  389          //-------------------------------------------------------------------------------------------------------
+             -------------
+  390          //  @brief      液晶显示8位有符号
+  391          //  @param      x               坐标x方向的起点  参数范围 0 -（TFT_X_MAX-1）
+  392          //  @param      y               坐标y方向的起点  参数范围 0 -（TFT_Y_MAX/16-1）
+  393          //  @param      dat             需要显示的变量，数据类型int8
+  394          //  @return     void
+  395          //  @since      v1.0
+  396          //  Sample usage:               lcd_showint8(0,0,x);//x为int8类型
+  397          //-------------------------------------------------------------------------------------------------------
+             -------------
+  398          void lcd_showint8_simspi(uint16 x,uint16 y,int8 dat)
+  399          {
+  400   1        uint8 a[3];
+  401   1        uint8 i;
+  402   1        if(dat<0)
+  403   1        {
+  404   2          lcd_showchar_simspi(x,y*16,'-');
+  405   2          dat = -dat;
+  406   2        }
+  407   1        else  lcd_showchar_simspi(x,y*16,' ');
+  408   1        
+  409   1        a[0] = dat/100;
+  410   1        a[1] = dat/10%10;
+  411   1        a[2] = dat%10;
+  412   1        i = 0;
+  413   1        while(i<3)
+  414   1        {
+  415   2          lcd_showchar_simspi((uint8)(x+(8*(i+1))), (uint8)(y*16),(int8)('0' + a[i]));
+  416   2          i++;
+  417   2        }
+  418   1      }
+  419          
+  420          //-------------------------------------------------------------------------------------------------------
+             -------------
+  421          //  @brief      液晶显示8位无符号
+  422          //  @param      x               坐标x方向的起点 参数范围 0 -（TFT_X_MAX-1）
+  423          //  @param      y               坐标y方向的起点 参数范围 0 -（TFT_Y_MAX/16-1）
+  424          //  @param      dat             需要显示的变量，数据类型uint8
+  425          //  @return     void
+  426          //  @since      v1.0
+C251 COMPILER V5.60.0,  SEEKFREE_18TFT                                                     12/07/22  16:41:04  PAGE 8   
+
+  427          //  Sample usage:               lcd_showuint8(0,0,x);//x为uint8类型
+  428          //-------------------------------------------------------------------------------------------------------
+             -------------
+  429          void lcd_showuint8_simspi(uint16 x,uint16 y,uint8 dat)
+  430          {
+  431   1        uint8 a[3];
+  432   1        uint8 i;
+  433   1        
+  434   1        a[0] = dat/100;
+  435   1        a[1] = dat/10%10;
+  436   1        a[2] = dat%10;
+  437   1        i = 0;
+  438   1        while(i<3)
+  439   1        {
+  440   2          lcd_showchar_simspi((uint8)(x+(8*(i+1))), (uint8)(y*16),(int8)('0' + a[i]));
+  441   2          i++;
+  442   2        }
+  443   1        
+  444   1      }
+  445          
+  446          //-------------------------------------------------------------------------------------------------------
+             -------------
+  447          //  @brief      液晶显示16位有符号
+  448          //  @param      x               坐标x方向的起点 参数范围 0 -（TFT_X_MAX-1）
+  449          //  @param      y               坐标y方向的起点 参数范围 0 -（TFT_Y_MAX/16-1）
+  450          //  @param      dat             需要显示的变量，数据类型int16
+  451          //  @return     void
+  452          //  @since      v1.0
+  453          //  Sample usage:               lcd_showint16(0,0,x);//x为int16类型
+  454          //-------------------------------------------------------------------------------------------------------
+             -------------
+  455          void lcd_showint16_simspi(uint16 x,uint16 y,int16 dat)
+  456          {
+  457   1        uint8 a[5];
+  458   1        uint8 i;
+  459   1        if(dat<0)
+  460   1        {
+  461   2          lcd_showchar_simspi(x,y*16,'-');
+  462   2          dat = -dat;
+  463   2        }
+  464   1        else  lcd_showchar_simspi(x,y*16,' ');
+  465   1      
+  466   1        a[0] = dat/10000;
+  467   1        a[1] = dat/1000%10;
+  468   1        a[2] = dat/100%10;
+  469   1        a[3] = dat/10%10;
+  470   1        a[4] = dat%10;
+  471   1        
+  472   1        i = 0;
+  473   1        while(i<5)
+  474   1        {
+  475   2          lcd_showchar_simspi((uint8)(x+(8*(i+1))), (uint8)(y*16),(int8)('0' + a[i]));
+  476   2          i++;
+  477   2        }
+  478   1      }
+  479          
+  480          //-------------------------------------------------------------------------------------------------------
+             -------------
+  481          //  @brief      液晶显示16位无符号
+  482          //  @param      x               坐标x方向的起点 参数范围 0 -（TFT_X_MAX-1）
+  483          //  @param      y               坐标y方向的起点 参数范围 0 -（TFT_Y_MAX/16-1）
+  484          //  @param      dat             需要显示的变量，数据类型uint16
+  485          //  @return     void
+  486          //  @since      v1.0
+  487          //  Sample usage:               lcd_showuint16(0,0,x);//x为uint16类型
+  488          //-------------------------------------------------------------------------------------------------------
+C251 COMPILER V5.60.0,  SEEKFREE_18TFT                                                     12/07/22  16:41:04  PAGE 9   
+
+             -------------
+  489          void lcd_showuint16_simspi(uint16 x,uint16 y,uint16 dat)
+  490          {
+  491   1        uint8 a[5];
+  492   1        uint8 i;
+  493   1      
+  494   1        a[0] = dat/10000;
+  495   1        a[1] = dat/1000%10;
+  496   1        a[2] = dat/100%10;
+  497   1        a[3] = dat/10%10;
+  498   1        a[4] = dat%10;
+  499   1        
+  500   1        i = 0;
+  501   1        while(i<5)
+  502   1        {
+  503   2          lcd_showchar_simspi((uint8)(x+(8*(i+1))), (uint8)(y*16),(int8)('0' + a[i]));
+  504   2          i++;
+  505   2        }
+  506   1      }
+  507          
+  508          //-------------------------------------------------------------------------------------------------------
+             -------------
+  509          //  @brief      液晶显示32位有符号(去除整数部分无效的0)
+  510          //  @param      x               坐标x方向的起点 参数范围 0 -（TFT_X_MAX-1）
+  511          //  @param      y               坐标y方向的起点 参数范围 0 -（TFT_Y_MAX/16-1）
+  512          //  @param      dat             需要显示的变量，数据类型uint32
+  513          //  @param      num             需要显示的位数 最高10位  不包含正负号
+  514          //  @return     void
+  515          //  @since      v1.0
+  516          //  Sample usage:               lcd_showuint32(0,0,x,3);//x可以为int32 uint16 int16 uint8 int8类型
+  517          //  Sample usage:               负数会显示一个 ‘-’号   正数显示一个空格
+  518          //-------------------------------------------------------------------------------------------------------
+             -------------
+  519          void lcd_showint32_simspi(uint16 x,uint16 y,int32 dat,uint8 num)
+  520          {
+  521   1          int8    buff[34];
+  522   1          uint8   length;
+  523   1        
+  524   1          
+  525   1          if(10<num)      num = 10;
+  526   1          
+  527   1          num++;
+  528   1          if(0>dat)   length = zf_sprintf( &buff[0],"%d",dat);//负数
+  529   1          else
+  530   1          {
+  531   2              buff[0] = ' ';
+  532   2              length = zf_sprintf( &buff[1],"%d",dat);
+  533   2              length++;
+  534   2          }
+  535   1          while(length < num)
+  536   1          {
+  537   2              buff[length] = ' ';
+  538   2              length++;
+  539   2          }
+  540   1          buff[num] = '\0';
+  541   1      
+  542   1          lcd_showstr_simspi(x, y, buff); //显示数字
+  543   1      }
+  544          
+  545          
+  546          //-------------------------------------------------------------------------------------------------------
+             -------------
+  547          //  @brief      液晶显示浮点数(去除整数部分无效的0)
+  548          //  @param      x               坐标x方向的起点 参数范围 0 -（TFT_X_MAX-1）
+  549          //  @param      y               坐标y方向的起点 参数范围 0 -（TFT_Y_MAX/16-1）
+  550          //  @param      dat             需要显示的变量，数据类型float或double
+C251 COMPILER V5.60.0,  SEEKFREE_18TFT                                                     12/07/22  16:41:04  PAGE 10  
+
+  551          //  @param      num             整数位显示长度   最高10位  
+  552          //  @param      pointnum        小数位显示长度   最高6位
+  553          //  @return     void
+  554          //  @since      v1.0
+  555          //  Sample usage:               lcd_showfloat(0,0,x,2,3);//显示浮点数   整数显示2位   小数显示三位
+  556          //  @note                       特别注意当发现小数部分显示的值与你写入的值不一样的时候，
+  557          //                              可能是由于浮点数精度丢失问题导致的，这并不是显示函数的问题，
+  558          //                              有关问题的详情，请自行百度学习   浮点数精度丢失问题。
+  559          //                              负数会显示一个 ‘-’号   正数显示一个空格
+  560          //-------------------------------------------------------------------------------------------------------
+             -------------
+  561          void lcd_showfloat_simspi(uint16 x,uint16 y,double dat,uint8 num,uint8 pointnum)
+  562          {
+  563   1          uint8   length;
+  564   1        int8    buff[34];
+  565   1        int8    start,end,point;
+  566   1      
+  567   1        if(6<pointnum)  pointnum = 6;
+  568   1          if(10<num)      num = 10;
+  569   1              
+  570   1          if(0>dat)   length = zf_sprintf( &buff[0],"%f",dat);//负数
+  571   1          else
+  572   1          {
+  573   2              length = zf_sprintf( &buff[1],"%f",dat);
+  574   2              length++;
+  575   2          }
+  576   1          point = length - 7;         //计算小数点位置
+  577   1          start = point - num - 1;    //计算起始位
+  578   1          end = point + pointnum + 1; //计算结束位
+  579   1          while(0>start)//整数位不够  末尾应该填充空格
+  580   1          {
+  581   2              buff[end] = ' ';
+  582   2              end++;
+  583   2              start++;
+  584   2          }
+  585   1          
+  586   1          if(0>dat)   buff[start] = '-';
+  587   1          else        buff[start] = ' ';
+  588   1          
+  589   1          buff[end] = '\0';
+  590   1      
+  591   1          lcd_showstr_simspi(x, y, buff); //显示数字
+  592   1      }
+  593          
+  594          
+  595          //-------------------------------------------------------------------------------------------------------
+             -------------
+  596          //  以下函数是使用硬件SPI通信，相比较软件IIC，速度比软件IIC快。
+  597          //-------------------------------------------------------------------------------------------------------
+             -------------
+  598          
+  599          
+  600          //-------------------------------------------------------------------------------------------------------
+             -------------
+  601          //  @brief      内部调用，用户无需关心
+  602          //  @param      void        
+  603          //  @return             
+  604          //  @since      v1.0
+  605          //  Sample usage:               
+  606          //-------------------------------------------------------------------------------------------------------
+             -------------
+  607          void lcd_writeIndex(uint8 dat)      //写命令
+  608          { 
+  609   1        
+  610   1          TFT_CS(0);
+  611   1        TFT_DC(0);
+C251 COMPILER V5.60.0,  SEEKFREE_18TFT                                                     12/07/22  16:41:04  PAGE 11  
+
+  612   1        spi_mosi(dat);
+  613   1          TFT_CS(1);
+  614   1      }
+  615          
+  616          //-------------------------------------------------------------------------------------------------------
+             -------------
+  617          //  @brief      内部调用，用户无需关心
+  618          //  @param      void        
+  619          //  @return             
+  620          //  @since      v1.0
+  621          //  Sample usage:               
+  622          //-------------------------------------------------------------------------------------------------------
+             -------------
+  623          void lcd_writeData(uint8 dat)     //写数据
+  624          {
+  625   1          TFT_CS(0);
+  626   1        TFT_DC(1);
+  627   1        spi_mosi(dat);
+  628   1          TFT_CS(1);
+  629   1      }
+  630          
+  631          //-------------------------------------------------------------------------------------------------------
+             -------------
+  632          //  @brief      内部调用，用户无需关心
+  633          //  @param      void        
+  634          //  @return             
+  635          //  @since      v1.0
+  636          //  Sample usage:               
+  637          //-------------------------------------------------------------------------------------------------------
+             -------------
+  638          void lcd_writedata_16bit(uint16 dat)  //向液晶屏写一个16位数据
+  639          {
+  640   1      
+  641   1          uint8 dat1[2];
+  642   1          dat1[0] = dat >> 8;
+  643   1          dat1[1] = (uint8)dat;
+  644   1        
+  645   1          TFT_CS(0);
+  646   1          TFT_DC(1);
+  647   1        spi_mosi(dat1[0]);
+  648   1        spi_mosi(dat1[1]);
+  649   1          TFT_CS(1);
+  650   1      
+  651   1      }
+  652          
+  653          //-------------------------------------------------------------------------------------------------------
+             -------------
+  654          //  @brief      液晶坐标设置
+  655          //  @param      x_start       坐标x方向的起点
+  656          //  @param      y_start       坐标y方向的起点
+  657          //  @param      x_end         坐标x方向的终点
+  658          //  @param      y_end         坐标y方向的终点
+  659          //  @return     void
+  660          //  @since      v1.0
+  661          //  Sample usage:               lcd_set_region(0,0,10,10);// x、y的起点都是0，终点都是10
+  662          //-------------------------------------------------------------------------------------------------------
+             -------------
+  663          void lcd_set_region(unsigned int x_start,unsigned int y_start,unsigned int x_end,unsigned int y_end)
+  664          { 
+  665   1      
+  666   1          
+  667   1      #if (0 == TFT_DISPLAY_DIR || 1 == TFT_DISPLAY_DIR)
+                   lcd_writeIndex(0x2a);
+                 lcd_writeData(0x00);
+                 lcd_writeData((uint8)(x_start+2));
+                 lcd_writeData(0x00);
+C251 COMPILER V5.60.0,  SEEKFREE_18TFT                                                     12/07/22  16:41:04  PAGE 12  
+
+                 lcd_writeData((uint8)(x_end+2));
+               
+                 lcd_writeIndex(0x2b);
+                 lcd_writeData(0x00);
+                 lcd_writeData((uint8)(y_start+1));
+                 lcd_writeData(0x00);
+                 lcd_writeData((uint8)(y_end+1));  
+               
+               #elif(2 == TFT_DISPLAY_DIR || 3 == TFT_DISPLAY_DIR)
+  681   1          lcd_writeIndex(0x2a);
+  682   1        lcd_writeData(0x00);
+  683   1        lcd_writeData((uint8)(x_start+1));
+  684   1        lcd_writeData(0x0);
+  685   1        lcd_writeData((uint8)(x_end+1));
+  686   1      
+  687   1        lcd_writeIndex(0x2b);
+  688   1        lcd_writeData(0x00);
+  689   1        lcd_writeData((uint8)(y_start+2));
+  690   1        lcd_writeData(0x00);
+  691   1        lcd_writeData((uint8)(y_end+2));  
+  692   1      
+  693   1      #endif
+  694   1          
+  695   1          lcd_writeIndex(0x2c);
+  696   1      }
+  697          
+  698          //-------------------------------------------------------------------------------------------------------
+             -------------
+  699          //  @brief      液晶清屏函数
+  700          //  @param      color         颜色设置
+  701          //  @return     void
+  702          //  @since      v1.0
+  703          //  Sample usage:               lcd_clear(YELLOW);// 全屏设置为黄色
+  704          //-------------------------------------------------------------------------------------------------------
+             -------------
+  705          void lcd_clear(int color)
+  706          {
+  707   1        uint8 i,j;
+  708   1        lcd_set_region(0,0,TFT_X_MAX-1,TFT_Y_MAX-1);
+  709   1        for (i=0;i<TFT_Y_MAX;i++)
+  710   1            for (j=0;j<TFT_X_MAX;j++)
+  711   1                lcd_writedata_16bit(color);
+  712   1      }
+  713          
+  714          
+  715          //-------------------------------------------------------------------------------------------------------
+             -------------
+  716          //  @brief      液晶初始化
+  717          //  @return     void
+  718          //  @since      v1.0
+  719          //  Sample usage:               
+  720          //-------------------------------------------------------------------------------------------------------
+             -------------
+  721          void lcd_init(void)
+  722          { 
+  723   1        spi_init(TFT_SPIN, TFT_SCL_PIN, TFT_SDA_PIN, TFT_SDA_IN_PIN, 0, MASTER, SPI_SYSclk_DIV_4);
+  724   1      
+  725   1          TFT_REST(0);
+  726   1          delay_ms(10);
+  727   1          TFT_REST(1);
+  728   1          delay_ms(120);
+  729   1          lcd_writeIndex(0x11);
+  730   1          delay_ms(120);
+  731   1      
+  732   1          lcd_writeIndex(0xB1); 
+  733   1          lcd_writeData(0x01); 
+C251 COMPILER V5.60.0,  SEEKFREE_18TFT                                                     12/07/22  16:41:04  PAGE 13  
+
+  734   1          lcd_writeData(0x2C); 
+  735   1          lcd_writeData(0x2D); 
+  736   1          
+  737   1          lcd_writeIndex(0xB2); 
+  738   1          lcd_writeData(0x01); 
+  739   1          lcd_writeData(0x2C); 
+  740   1          lcd_writeData(0x2D); 
+  741   1          
+  742   1          lcd_writeIndex(0xB3); 
+  743   1          lcd_writeData(0x01); 
+  744   1          lcd_writeData(0x2C); 
+  745   1          lcd_writeData(0x2D); 
+  746   1          lcd_writeData(0x01); 
+  747   1          lcd_writeData(0x2C); 
+  748   1          lcd_writeData(0x2D); 
+  749   1          
+  750   1          lcd_writeIndex(0xB4);
+  751   1          lcd_writeData(0x07); 
+  752   1      
+  753   1          lcd_writeIndex(0xC0); 
+  754   1          lcd_writeData(0xA2); 
+  755   1          lcd_writeData(0x02); 
+  756   1          lcd_writeData(0x84); 
+  757   1          lcd_writeIndex(0xC1); 
+  758   1          lcd_writeData(0xC5); 
+  759   1          
+  760   1          lcd_writeIndex(0xC2); 
+  761   1          lcd_writeData(0x0A); 
+  762   1          lcd_writeData(0x00); 
+  763   1          
+  764   1          lcd_writeIndex(0xC3); 
+  765   1          lcd_writeData(0x8A); 
+  766   1          lcd_writeData(0x2A); 
+  767   1          lcd_writeIndex(0xC4); 
+  768   1          lcd_writeData(0x8A); 
+  769   1          lcd_writeData(0xEE); 
+  770   1          
+  771   1          lcd_writeIndex(0xC5);
+  772   1          lcd_writeData(0x0E); 
+  773   1          
+  774   1          lcd_writeIndex(0x36);
+  775   1        
+  776   1        #if(0 == TFT_DISPLAY_DIR)
+                   lcd_writeData(1<<7 | 1<<6 | 0<<5);
+                 #elif(1 == TFT_DISPLAY_DIR)
+                   lcd_writeData(0<<7 | 0<<6 | 0<<5);
+                 #elif(2 == TFT_DISPLAY_DIR)
+                   lcd_writeData(1<<7 | 0<<6 | 1<<5);
+                 #else
+  783   1          lcd_writeData(0<<7 | 1<<6 | 1<<5);
+  784   1        #endif
+  785   1        
+  786   1          lcd_writeIndex(0xe0); 
+  787   1          lcd_writeData(0x0f); 
+  788   1          lcd_writeData(0x1a); 
+  789   1          lcd_writeData(0x0f); 
+  790   1          lcd_writeData(0x18); 
+  791   1          lcd_writeData(0x2f); 
+  792   1          lcd_writeData(0x28); 
+  793   1          lcd_writeData(0x20); 
+  794   1          lcd_writeData(0x22); 
+  795   1          lcd_writeData(0x1f); 
+  796   1          lcd_writeData(0x1b); 
+  797   1          lcd_writeData(0x23); 
+  798   1          lcd_writeData(0x37); 
+  799   1          lcd_writeData(0x00);  
+C251 COMPILER V5.60.0,  SEEKFREE_18TFT                                                     12/07/22  16:41:04  PAGE 14  
+
+  800   1          lcd_writeData(0x07); 
+  801   1          lcd_writeData(0x02); 
+  802   1          lcd_writeData(0x10); 
+  803   1          
+  804   1          lcd_writeIndex(0xe1); 
+  805   1          lcd_writeData(0x0f); 
+  806   1          lcd_writeData(0x1b); 
+  807   1          lcd_writeData(0x0f); 
+  808   1          lcd_writeData(0x17); 
+  809   1          lcd_writeData(0x33); 
+  810   1          lcd_writeData(0x2c); 
+  811   1          lcd_writeData(0x29); 
+  812   1          lcd_writeData(0x2e); 
+  813   1          lcd_writeData(0x30); 
+  814   1          lcd_writeData(0x30); 
+  815   1          lcd_writeData(0x39); 
+  816   1          lcd_writeData(0x3f); 
+  817   1          lcd_writeData(0x00); 
+  818   1          lcd_writeData(0x07); 
+  819   1          lcd_writeData(0x03); 
+  820   1          lcd_writeData(0x10);  
+  821   1          
+  822   1          lcd_writeIndex(0x2a);
+  823   1          lcd_writeData(0x00);
+  824   1          lcd_writeData(0x00+2);
+  825   1          lcd_writeData(0x00);
+  826   1          lcd_writeData(0x80+2);
+  827   1          
+  828   1          lcd_writeIndex(0x2b);
+  829   1          lcd_writeData(0x00);
+  830   1          lcd_writeData(0x00+3);
+  831   1          lcd_writeData(0x00);
+  832   1          lcd_writeData(0x80+3);
+  833   1          
+  834   1          lcd_writeIndex(0xF0); 
+  835   1          lcd_writeData(0x01); 
+  836   1          lcd_writeIndex(0xF6);
+  837   1          lcd_writeData(0x00); 
+  838   1          
+  839   1          lcd_writeIndex(0x3A);
+  840   1          lcd_writeData(0x05); 
+  841   1          lcd_writeIndex(0x29);
+  842   1      
+  843   1          lcd_clear(WHITE);//全白
+  844   1      }
+  845          
+  846          //-------------------------------------------------------------------------------------------------------
+             -------------
+  847          //  @brief      液晶画点
+  848          //  @param      x               坐标x方向的起点
+  849          //  @param      y               坐标y方向的起点
+  850          //  @param      dat             需要显示的颜色
+  851          //  @return     void
+  852          //  @since      v1.0
+  853          //  Sample usage:               lcd_drawpoint(0,0,RED);  //坐标0,0画一个红色的点
+  854          //-------------------------------------------------------------------------------------------------------
+             -------------
+  855          void lcd_drawpoint(uint16 x,uint16 y,uint16 color)
+  856          {
+  857   1          lcd_set_region(x,y,x,y);
+  858   1          lcd_writedata_16bit(color);
+  859   1      }
+  860          
+  861          
+  862          
+  863          //-------------------------------------------------------------------------------------------------------
+C251 COMPILER V5.60.0,  SEEKFREE_18TFT                                                     12/07/22  16:41:04  PAGE 15  
+
+             -------------
+  864          //  @brief      液晶显示字符
+  865          //  @param      x               坐标x方向的起点 参数范围 0 -（TFT_X_MAX-1）
+  866          //  @param      y               坐标y方向的起点 参数范围 0 -（TFT_Y_MAX/16-1）
+  867          //  @param      dat             需要显示的字符
+  868          //  @return     void
+  869          //  @since      v1.0
+  870          //  Sample usage:               lcd_showchar(0,0,'x');//坐标0,0写一个字符x
+  871          //-------------------------------------------------------------------------------------------------------
+             -------------
+  872          void lcd_showchar(uint16 x,uint16 y,const int8 dat)
+  873          {
+  874   1        uint8 i,j;
+  875   1        uint8 temp;
+  876   1          
+  877   1        for(i=0; i<16; i++)
+  878   1        {
+  879   2          lcd_set_region(x,y+i,x+7,y+i);
+  880   2          temp = tft_ascii[dat-32][i];//减32因为是取模是从空格开始取得 空格在ascii中序号是32
+  881   2          for(j=0; j<8; j++)
+  882   2          {
+  883   3            if(temp&0x01) lcd_writedata_16bit(TFT_PENCOLOR);
+  884   3            else      lcd_writedata_16bit(TFT_BGCOLOR);
+  885   3            temp>>=1;
+  886   3          }
+  887   2        }
+  888   1      }
+  889          
+  890          //-------------------------------------------------------------------------------------------------------
+             -------------
+  891          //  @brief      液晶显示字符串
+  892          //  @param      x               坐标x方向的起点  参数范围 0 -（TFT_X_MAX-1）
+  893          //  @param      y               坐标y方向的起点  参数范围 0 -（TFT_Y_MAX/16-1）
+  894          //  @param      dat             需要显示的字符串
+  895          //  @return     void
+  896          //  @since      v1.0
+  897          //  Sample usage:               lcd_showstr(0,0,"seekfree");
+  898          //-------------------------------------------------------------------------------------------------------
+             -------------
+  899          void lcd_showstr(uint16 x,uint16 y,const int8 dat[])
+  900          {
+  901   1        uint16 j;
+  902   1        
+  903   1        j = 0;
+  904   1        while(dat[j] != '\0')
+  905   1        {
+  906   2          lcd_showchar(x+8*j,y*16,dat[j]);
+  907   2          j++;
+  908   2        }
+  909   1      }
+  910          
+  911          //-------------------------------------------------------------------------------------------------------
+             -------------
+  912          //  @brief      液晶显示8位有符号
+  913          //  @param      x               坐标x方向的起点  参数范围 0 -（TFT_X_MAX-1）
+  914          //  @param      y               坐标y方向的起点  参数范围 0 -（TFT_Y_MAX/16-1）
+  915          //  @param      dat             需要显示的变量，数据类型int8
+  916          //  @return     void
+  917          //  @since      v1.0
+  918          //  Sample usage:               lcd_showint8(0,0,x);//x为int8类型
+  919          //-------------------------------------------------------------------------------------------------------
+             -------------
+  920          void lcd_showint8(uint16 x,uint16 y,int8 dat)
+  921          {
+  922   1        uint8 a[3];
+  923   1        uint8 i;
+C251 COMPILER V5.60.0,  SEEKFREE_18TFT                                                     12/07/22  16:41:04  PAGE 16  
+
+  924   1        if(dat<0)
+  925   1        {
+  926   2          lcd_showchar(x,y*16,'-');
+  927   2          dat = -dat;
+  928   2        }
+  929   1        else  lcd_showchar(x,y*16,' ');
+  930   1        
+  931   1        a[0] = dat/100;
+  932   1        a[1] = dat/10%10;
+  933   1        a[2] = dat%10;
+  934   1        i = 0;
+  935   1        while(i<3)
+  936   1        {
+  937   2          lcd_showchar((uint8)(x+(8*(i+1))), (uint8)(y*16),(int8)('0' + a[i]));
+  938   2          i++;
+  939   2        }
+  940   1      }
+  941          
+  942          //-------------------------------------------------------------------------------------------------------
+             -------------
+  943          //  @brief      液晶显示8位无符号
+  944          //  @param      x               坐标x方向的起点 参数范围 0 -（TFT_X_MAX-1）
+  945          //  @param      y               坐标y方向的起点 参数范围 0 -（TFT_Y_MAX/16-1）
+  946          //  @param      dat             需要显示的变量，数据类型uint8
+  947          //  @return     void
+  948          //  @since      v1.0
+  949          //  Sample usage:               lcd_showuint8(0,0,x);//x为uint8类型
+  950          //-------------------------------------------------------------------------------------------------------
+             -------------
+  951          void lcd_showuint8(uint16 x,uint16 y,uint8 dat)
+  952          {
+  953   1        uint8 a[3];
+  954   1        uint8 i;
+  955   1        
+  956   1        a[0] = dat/100;
+  957   1        a[1] = dat/10%10;
+  958   1        a[2] = dat%10;
+  959   1        i = 0;
+  960   1        while(i<3)
+  961   1        {
+  962   2          lcd_showchar((uint8)(x+(8*(i+1))), (uint8)(y*16),(int8)('0' + a[i]));
+  963   2          i++;
+  964   2        }
+  965   1        
+  966   1      }
+  967          
+  968          //-------------------------------------------------------------------------------------------------------
+             -------------
+  969          //  @brief      液晶显示16位有符号
+  970          //  @param      x               坐标x方向的起点 参数范围 0 -（TFT_X_MAX-1）
+  971          //  @param      y               坐标y方向的起点 参数范围 0 -（TFT_Y_MAX/16-1）
+  972          //  @param      dat             需要显示的变量，数据类型int16
+  973          //  @return     void
+  974          //  @since      v1.0
+  975          //  Sample usage:               lcd_showint16(0,0,x);//x为int16类型
+  976          //-------------------------------------------------------------------------------------------------------
+             -------------
+  977          void lcd_showint16(uint16 x,uint16 y,int16 dat)
+  978          {
+  979   1        uint8 a[5];
+  980   1        uint8 i;
+  981   1        if(dat<0)
+  982   1        {
+  983   2          lcd_showchar(x,y*16,'-');
+  984   2          dat = -dat;
+  985   2        }
+C251 COMPILER V5.60.0,  SEEKFREE_18TFT                                                     12/07/22  16:41:04  PAGE 17  
+
+  986   1        else  lcd_showchar(x,y*16,' ');
+  987   1      
+  988   1        a[0] = dat/10000;
+  989   1        a[1] = dat/1000%10;
+  990   1        a[2] = dat/100%10;
+  991   1        a[3] = dat/10%10;
+  992   1        a[4] = dat%10;
+  993   1        
+  994   1        i = 0;
+  995   1        while(i<5)
+  996   1        {
+  997   2          lcd_showchar((uint8)(x+(8*(i+1))), (uint8)(y*16),(int8)('0' + a[i]));
+  998   2          i++;
+  999   2        }
+ 1000   1      }
+ 1001          
+ 1002          //-------------------------------------------------------------------------------------------------------
+             -------------
+ 1003          //  @brief      液晶显示16位无符号
+ 1004          //  @param      x               坐标x方向的起点 参数范围 0 -（TFT_X_MAX-1）
+ 1005          //  @param      y               坐标y方向的起点 参数范围 0 -（TFT_Y_MAX/16-1）
+ 1006          //  @param      dat             需要显示的变量，数据类型uint16
+ 1007          //  @return     void
+ 1008          //  @since      v1.0
+ 1009          //  Sample usage:               lcd_showuint16(0,0,x);//x为uint16类型
+ 1010          //-------------------------------------------------------------------------------------------------------
+             -------------
+ 1011          void lcd_showuint16(uint16 x,uint16 y,uint16 dat)
+ 1012          {
+ 1013   1        uint8 a[5];
+ 1014   1        uint8 i;
+ 1015   1      
+ 1016   1        a[0] = dat/10000;
+ 1017   1        a[1] = dat/1000%10;
+ 1018   1        a[2] = dat/100%10;
+ 1019   1        a[3] = dat/10%10;
+ 1020   1        a[4] = dat%10;
+ 1021   1        
+ 1022   1        i = 0;
+ 1023   1        while(i<5)
+ 1024   1        {
+ 1025   2          lcd_showchar((uint8)(x+(8*(i+1))), (uint8)(y*16),(int8)('0' + a[i]));
+ 1026   2          i++;
+ 1027   2        }
+ 1028   1      }
+ 1029          
+ 1030          //-------------------------------------------------------------------------------------------------------
+             -------------
+ 1031          //  @brief      液晶显示32位有符号(去除整数部分无效的0)
+ 1032          //  @param      x               坐标x方向的起点 参数范围 0 -（TFT_X_MAX-1）
+ 1033          //  @param      y               坐标y方向的起点 参数范围 0 -（TFT_Y_MAX/16-1）
+ 1034          //  @param      dat             需要显示的变量，数据类型uint32
+ 1035          //  @param      num             需要显示的位数 最高10位  不包含正负号
+ 1036          //  @return     void
+ 1037          //  @since      v1.0
+ 1038          //  Sample usage:               lcd_showuint32(0,0,x,3);//x可以为int32 uint16 int16 uint8 int8类型
+ 1039          //  Sample usage:               负数会显示一个 ‘-’号   正数显示一个空格
+ 1040          //-------------------------------------------------------------------------------------------------------
+             -------------
+ 1041          void lcd_showint32(uint16 x,uint16 y,int32 dat,uint8 num)
+ 1042          {
+ 1043   1          int8    buff[34];
+ 1044   1          uint8   length;
+ 1045   1          
+ 1046   1          if(10<num)      num = 10;
+ 1047   1          
+C251 COMPILER V5.60.0,  SEEKFREE_18TFT                                                     12/07/22  16:41:04  PAGE 18  
+
+ 1048   1          num++;
+ 1049   1          if(0>dat)   length = zf_sprintf( &buff[0],"%d",dat);//负数
+ 1050   1          else
+ 1051   1          {
+ 1052   2              buff[0] = ' ';
+ 1053   2              length = zf_sprintf( &buff[1],"%d",dat);
+ 1054   2              length++;
+ 1055   2          }
+ 1056   1          while(length < num)
+ 1057   1          {
+ 1058   2              buff[length] = ' ';
+ 1059   2              length++;
+ 1060   2          }
+ 1061   1          buff[num] = '\0';
+ 1062   1      
+ 1063   1          lcd_showstr(x, y, buff);  //显示数字
+ 1064   1      }
+ 1065          
+ 1066          
+ 1067          //-------------------------------------------------------------------------------------------------------
+             -------------
+ 1068          //  @brief      液晶显示浮点数(去除整数部分无效的0)
+ 1069          //  @param      x               坐标x方向的起点 参数范围 0 -（TFT_X_MAX-1）
+ 1070          //  @param      y               坐标y方向的起点 参数范围 0 -（TFT_Y_MAX/16-1）
+ 1071          //  @param      dat             需要显示的变量，数据类型float或double
+ 1072          //  @param      num             整数位显示长度   最高10位  
+ 1073          //  @param      pointnum        小数位显示长度   最高6位
+ 1074          //  @return     void
+ 1075          //  @since      v1.0
+ 1076          //  Sample usage:               lcd_showfloat(0,0,x,2,3);//显示浮点数   整数显示2位   小数显示三位
+ 1077          //  @note                       特别注意当发现小数部分显示的值与你写入的值不一样的时候，
+ 1078          //                              可能是由于浮点数精度丢失问题导致的，这并不是显示函数的问题，
+ 1079          //                              有关问题的详情，请自行百度学习   浮点数精度丢失问题。
+ 1080          //                              负数会显示一个 ‘-’号   正数显示一个空格
+ 1081          //-------------------------------------------------------------------------------------------------------
+             -------------
+ 1082          void lcd_showfloat(uint16 x,uint16 y,double dat,uint8 num,uint8 pointnum)
+ 1083          {
+ 1084   1          uint8   length;
+ 1085   1        int8    buff[34];
+ 1086   1        int8    start,end,point;
+ 1087   1      
+ 1088   1        if(6<pointnum)  pointnum = 6;
+ 1089   1          if(10<num)      num = 10;
+ 1090   1              
+ 1091   1          if(0>dat)   length = zf_sprintf( &buff[0],"%f",dat);//负数
+ 1092   1          else
+ 1093   1          {
+ 1094   2              length = zf_sprintf( &buff[1],"%f",dat);
+ 1095   2              length++;
+ 1096   2          }
+ 1097   1          point = length - 7;         //计算小数点位置
+ 1098   1          start = point - num - 1;    //计算起始位
+ 1099   1          end = point + pointnum + 1; //计算结束位
+ 1100   1          while(0>start)//整数位不够  末尾应该填充空格
+ 1101   1          {
+ 1102   2              buff[end] = ' ';
+ 1103   2              end++;
+ 1104   2              start++;
+ 1105   2          }
+ 1106   1          
+ 1107   1          if(0>dat)   buff[start] = '-';
+ 1108   1          else        buff[start] = ' ';
+ 1109   1          
+ 1110   1          buff[end] = '\0';
+ 1111   1      
+C251 COMPILER V5.60.0,  SEEKFREE_18TFT                                                     12/07/22  16:41:04  PAGE 19  
+
+ 1112   1          lcd_showstr(x, y, buff);  //显示数字
+ 1113   1      }
+ 1114          
+ 1115          
+ 1116          
+ 1117          //-------------------------------------------------------------------------------------------------------
+             -------------
+ 1118          //  @brief      显示40*40 QQ图片
+ 1119          //  @param      *p          图像数组地址
+ 1120          //  @return     void
+ 1121          //  @since      v1.0
+ 1122          //  Sample usage:          
+ 1123          //-------------------------------------------------------------------------------------------------------
+             -------------
+ 1124          void showimage(const unsigned char *p) 
+ 1125          {
+ 1126   1          int i,j,k; 
+ 1127   1        unsigned char picH,picL;
+ 1128   1        lcd_clear(WHITE); //清屏  
+ 1129   1        
+ 1130   1        for(k=0;k<4;k++)
+ 1131   1        {
+ 1132   2            for(j=0;j<3;j++)
+ 1133   2          { 
+ 1134   3            lcd_set_region(40*j,40*k,40*j+39,40*k+39);    //坐标设置
+ 1135   3              for(i=0;i<40*40;i++)
+ 1136   3             {  
+ 1137   4              picL=*(p+i*2);  //数据低位在前
+ 1138   4              picH=*(p+i*2+1);        
+ 1139   4              lcd_writedata_16bit(picH<<8|picL);              
+ 1140   4             }  
+ 1141   3           }
+ 1142   2        }   
+ 1143   1      }
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =      4130     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =    ------     ------
+  xdata-const size     =    ------     ------
+  edata size           =    ------        250
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =         6     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

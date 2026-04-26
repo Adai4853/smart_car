@@ -1,0 +1,66 @@
+C251 COMPILER V5.60.0,  ERR_Analysis                                                       12/07/22  16:41:07  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE ERR_Analysis
+OBJECT MODULE PLACED IN .\Out_File\ERR_Analysis.obj
+COMPILER INVOKED BY: D:\Software\keil\Keil_v5\C251\BIN\C251.EXE ..\CODE\ERR_Analysis.c XSMALL INTR2 WARNINGLEVEL(3) BROW
+                    -SE INCDIR(..\..\Libraries\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\seekfree_peripheral;..\CODE;..\US
+                    -ER\inc;..\USER\src) DEBUG PRINT(.\Out_File\ERR_Analysis.lst) TABS(2) OBJECT(.\Out_File\ERR_Analysis.obj) 
+
+stmt  level    source
+
+    1          #include "headfile.h"
+    2          float wrong3=0;
+    3          float wrong4=0;
+    4          float k_middle=1;
+    5          extern  float wrong_1;
+    6          extern MainStatusNode MainStatus;
+    7           int huandao_in_flag=0;
+    8          //extern int AD_G_Left,AD_G_LeftM,AD_G_Middle,AD_G_RightM,AD_G_Right; 
+    9          void ERRor_Analysis()
+   10          {
+   11   1        float pow_err = 0.3f;
+   12   1        k_middle=120-_ilimit(ADC[6],0,99);
+   13   1        //wrong1= 25.0*(invSqrt(CyberData.adcL2) - invSqrt(CyberData.adcR2))/(invSqrt(CyberData.adcL2) + invSqrt
+             -(CyberData.adcR2));//左右水平电感开方差比和
+   14   1        wrong1=(150.0*(invSqrt(CyberData.adcL) - invSqrt(CyberData.adcR2)))/(invSqrt(CyberData.adcL2) +invSqrt(C
+             -yberData.adcR2));
+   15   1      //  wrong1= (75*(invSqrt(ADC[5]) - invSqrt(ADC[7])))/(invSqrt(ADC[5]) +invSqrt(ADC[7]));
+   16   1        //wrong2= 100.0*(_abs(invSqrt(CyberData.adcL) - invSqrt(CyberData.adcR))+pow_err*_abs(invSqrt(CyberData.
+             -adcLM) - invSqrt(CyberData.adcRM)))/(1+invSqrt(CyberData.adcL) + invSqrt(CyberData.adcR)+pow_err*(invSqrt(CyberData.adcL
+             -M) + invSqrt(CyberData.adcRM)));
+   17   1        wrong3= (100.0*(invSqrt(CyberData.adcLM) - invSqrt(CyberData.adcRM)))/(invSqrt(CyberData.adcLM) + invSqr
+             -t(CyberData.adcRM));//左右水平电感分子开方
+   18   1      //  wrong4= ((70*(invSqrt(CyberData.adcL2) - invSqrt(CyberData.adcR2)))/(invSqrt(CyberData.adcL2) +invSqrt
+             -(CyberData.adcR2)));//左
+   19   1      //  wrong4= k_middle*((2.5*(invSqrt(ADC[5]) - invSqrt(ADC[7])))/(invSqrt(ADC[5]) +invSqrt(ADC[7])));//左
+   20   1        wrong4= ((70*(invSqrt(ADC[5]) - invSqrt(ADC[7])))/(invSqrt(ADC[5]) +invSqrt(ADC[7])));//左
+   21   1      
+   22   1        if((ADC[5] + ADC[7]) < 30 ) wrong4 = last_wrong1;
+   23   1            else last_wrong1 = wrong4;
+   24   1      }
+*** WARNING C183 IN LINE 11 OF ..\CODE\ERR_Analysis.c: dead assignment eliminated
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =       334     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =    ------     ------
+  xdata-const size     =    ------     ------
+  edata size           =        14     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =        30     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  1 WARNING(S),  0 ERROR(S)

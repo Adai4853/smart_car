@@ -1,0 +1,263 @@
+C251 COMPILER V5.60.0,  data_to_send                                                       12/07/22  16:41:07  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE data_to_send
+OBJECT MODULE PLACED IN .\Out_File\data_to_send.obj
+COMPILER INVOKED BY: D:\Software\keil\Keil_v5\C251\BIN\C251.EXE ..\CODE\data_to_send.c XSMALL INTR2 WARNINGLEVEL(3) BROW
+                    -SE INCDIR(..\..\Libraries\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\seekfree_peripheral;..\CODE;..\US
+                    -ER\inc;..\USER\src) DEBUG PRINT(.\Out_File\data_to_send.lst) TABS(2) OBJECT(.\Out_File\data_to_send.obj) 
+
+stmt  level    source
+
+    1          #include "data_to_send.h"
+    2          
+    3          #define BYTE0(TEMP)     (*(char*)(&TEMP))      //数据切割
+    4          #define BYTE1(TEMP)     (*((char*)(&TEMP)+1))
+    5          #define BYTE2(TEMP)     (*((char*)(&TEMP)+2))
+    6          #define BYTE3(TEMP)     (*((char*)(&TEMP)+3))
+    7            
+    8            uint8 DataToSend[60];
+    9            
+   10            extern float x;
+   11          void ANOTC_Send1()
+   12          {
+   13   1            uint8 _cnt = 0;
+   14   1          uint8 sc = 0;//数据校验
+   15   1          uint8 ac = 0;
+   16   1          
+   17   1          DataToSend[_cnt++] =  0xAA;
+   18   1          DataToSend[_cnt++] =  0xFF;
+   19   1          DataToSend[_cnt++] =  0xF1;
+   20   1          DataToSend[_cnt++] =  4;
+   21   1          DataToSend[_cnt++] =  1;//数据填充
+   22   1          DataToSend[_cnt++] =  2;
+   23   1          DataToSend[_cnt++] =  3;
+   24   1          DataToSend[_cnt++] =  4;
+   25   1          
+   26   1          for(x=0;x<DataToSend[3]+4;x++)
+   27   1          {
+   28   2          sc += DataToSend[x];
+   29   2          ac += sc;
+   30   2          }
+   31   1          DataToSend[_cnt++] = sc;
+   32   1          DataToSend[_cnt++] = ac;
+   33   1          
+   34   1          for(x = 0;x<_cnt;x++)
+   35   1          {
+   36   2            uart_putchar(DEBUG_UART,DataToSend[x]);
+   37   2          }
+   38   1      }
+   39          
+   40            void ANOTC_Send(int16 stara,int16 sreal)
+   41          {
+   42   1          uint8 _cnt = 0;
+   43   1          uint8 sc = 0;//数据校验
+   44   1          uint8 ac = 0;
+   45   1          
+   46   1          DataToSend[_cnt++] =  0xAA;
+   47   1          DataToSend[_cnt++] =  0xFF;
+   48   1          DataToSend[_cnt++] =  0xF1;
+   49   1          DataToSend[_cnt++] =  4;
+   50   1        
+   51   1          DataToSend[_cnt++] =  BYTE1(stara);//数据填充
+   52   1          DataToSend[_cnt++] =  BYTE0(stara);
+   53   1      
+   54   1          DataToSend[_cnt++] =  BYTE1(sreal);
+   55   1          DataToSend[_cnt++] =  BYTE0(sreal);
+   56   1        
+   57   1      
+C251 COMPILER V5.60.0,  data_to_send                                                       12/07/22  16:41:07  PAGE 2   
+
+   58   1          
+   59   1          for(x=0;x<DataToSend[3]+4;x++)
+   60   1          {
+   61   2          sc += DataToSend[x];
+   62   2          ac += sc;
+   63   2          }
+   64   1          DataToSend[_cnt++] = sc;
+   65   1          DataToSend[_cnt++] = ac;
+   66   1          
+   67   1          for(x = 0;x<_cnt;x++)
+   68   1          {
+   69   2              uart_putchar(DEBUG_UART,DataToSend[x]);
+   70   2          }
+   71   1      }
+   72          
+   73          void ANOTC_Send2(int16 stara,int16 sreal,int16 sleal,int16 syeal)
+   74          {
+   75   1          uint8 _cnt = 0;
+   76   1          uint8 sc = 0;//数据校验
+   77   1          uint8 ac = 0;
+   78   1          
+   79   1          DataToSend[_cnt++] =  0xAA;
+   80   1          DataToSend[_cnt++] =  0xFF;
+   81   1          DataToSend[_cnt++] =  0xF1;
+   82   1          DataToSend[_cnt++] =  8;
+   83   1        
+   84   1          DataToSend[_cnt++] =  BYTE1(stara);//数据填充
+   85   1          DataToSend[_cnt++] =  BYTE0(stara);
+   86   1      
+   87   1          DataToSend[_cnt++] =  BYTE1(sreal);
+   88   1          DataToSend[_cnt++] =  BYTE0(sreal);
+   89   1        
+   90   1          DataToSend[_cnt++] =  BYTE1(sleal);
+   91   1          DataToSend[_cnt++] =  BYTE0(sleal);
+   92   1        
+   93   1          DataToSend[_cnt++] =  BYTE1(syeal);
+   94   1          DataToSend[_cnt++] =  BYTE0(syeal);
+   95   1          
+   96   1          for(x=0;x<DataToSend[3]+4;x++)
+   97   1          {
+   98   2          sc += DataToSend[x];
+   99   2          ac += sc;
+  100   2          }
+  101   1          DataToSend[_cnt++] = sc;
+  102   1          DataToSend[_cnt++] = ac;
+  103   1          
+  104   1          for(x = 0;x<_cnt;x++)
+  105   1          {
+  106   2              uart_putchar(DEBUG_UART,DataToSend[x]);
+  107   2          }
+  108   1      }
+  109          
+  110          void ANOTC_Send_int16(uint8 user_ad,uint8 len,int16 *datarx)
+  111          {
+  112   1          uint8 _cnt = 0;
+  113   1          uint8 sc = 0;//数据校验
+  114   1          uint8 ac = 0;
+  115   1          
+  116   1          DataToSend[_cnt++] =  0xAA;
+  117   1          DataToSend[_cnt++] =  0xFF;
+  118   1          DataToSend[_cnt++] =  user_ad;
+  119   1          DataToSend[_cnt++] =  len*2;
+  120   1      
+  121   1          for(i = 0; i<len;i++)
+  122   1          {
+  123   2              temp = *(datarx+i);
+C251 COMPILER V5.60.0,  data_to_send                                                       12/07/22  16:41:07  PAGE 3   
+
+  124   2              DataToSend[_cnt++]=BYTE1(temp);
+  125   2              DataToSend[_cnt++]=BYTE0(temp);
+  126   2          }//int32处理为4个8位数据
+  127   1          
+  128   1          for(x=0;x<DataToSend[3]+4;x++)
+  129   1          {
+  130   2          sc += DataToSend[x];
+  131   2          ac += sc;
+  132   2          }
+  133   1          DataToSend[_cnt++] = sc;
+  134   1          DataToSend[_cnt++] = ac;
+  135   1          
+  136   1          for(x = 0;x<_cnt;x++)
+  137   1          {
+  138   2              uart_putchar(DEBUG_UART,DataToSend[x]);
+  139   2          }
+  140   1      }
+  141          
+  142          void ANOTC_Send_int162(uint8 user_ad,uint8 len,int16 *datarx)
+  143          {
+  144   1          uint8 _cnt = 0;
+  145   1          uint8 sc = 0;//数据校验
+  146   1          uint8 ac = 0;
+  147   1          
+  148   1          DataToSend[_cnt++] =  0xAA;
+  149   1          DataToSend[_cnt++] =  0xFF;
+  150   1          DataToSend[_cnt++] =  user_ad;
+  151   1          DataToSend[_cnt++] =  len*2;
+  152   1      
+  153   1          for(i = 0; i<len;i++)
+  154   1          {
+  155   2              temp = *(datarx+i);
+  156   2              DataToSend[_cnt++]=BYTE1(temp);
+  157   2              DataToSend[_cnt++]=BYTE0(temp);
+  158   2          }//int32处理为4个8位数据
+  159   1          
+  160   1          for(x=0;x<DataToSend[3]+4;x++)
+  161   1          {
+  162   2          sc += DataToSend[x];
+  163   2          ac += sc;
+  164   2          }
+  165   1          DataToSend[_cnt++] = sc;
+  166   1          DataToSend[_cnt++] = ac;
+  167   1          
+  168   1          for(x = 0;x<_cnt;x++)
+  169   1          {
+  170   2              uart_putchar(DEBUG_UART,DataToSend[x]);
+  171   2          }
+  172   1      }
+  173          
+  174          void ANOTC_Send4(int16 stara,int16 sreal,int16 sleal,int16 syeal,int16 ubk1,int16 ubk2,int16 ubk3,int16 u
+             -bk4)
+  175          {
+  176   1          uint8 _cnt = 0;
+  177   1          uint8 sc = 0;//数据校验
+  178   1          uint8 ac = 0;
+  179   1          
+  180   1          DataToSend[_cnt++] =  0xAA;
+  181   1          DataToSend[_cnt++] =  0xFF;
+  182   1          DataToSend[_cnt++] =  0xF1;
+  183   1          DataToSend[_cnt++] =  16;
+  184   1        
+  185   1          DataToSend[_cnt++] =  BYTE1(stara);//数据填充
+  186   1          DataToSend[_cnt++] =  BYTE0(stara);
+  187   1      
+  188   1          DataToSend[_cnt++] =  BYTE1(sreal);
+C251 COMPILER V5.60.0,  data_to_send                                                       12/07/22  16:41:07  PAGE 4   
+
+  189   1          DataToSend[_cnt++] =  BYTE0(sreal);
+  190   1        
+  191   1          DataToSend[_cnt++] =  BYTE1(sleal);
+  192   1          DataToSend[_cnt++] =  BYTE0(sleal);
+  193   1        
+  194   1          DataToSend[_cnt++] =  BYTE1(syeal);
+  195   1          DataToSend[_cnt++] =  BYTE0(syeal);
+  196   1          
+  197   1          DataToSend[_cnt++] =  BYTE1(ubk1);//数据填充
+  198   1          DataToSend[_cnt++] =  BYTE0(ubk1);
+  199   1      
+  200   1          DataToSend[_cnt++] =  BYTE1(ubk2);
+  201   1          DataToSend[_cnt++] =  BYTE0(ubk2);
+  202   1        
+  203   1          DataToSend[_cnt++] =  BYTE1(ubk3);
+  204   1          DataToSend[_cnt++] =  BYTE0(ubk3);
+  205   1        
+  206   1          DataToSend[_cnt++] =  BYTE1(ubk4);
+  207   1          DataToSend[_cnt++] =  BYTE0(ubk4);
+  208   1          
+  209   1          for(x=0;x<DataToSend[3]+4;x++)
+  210   1          {
+  211   2          sc += DataToSend[x];
+  212   2          ac += sc;
+  213   2          }
+  214   1          DataToSend[_cnt++] = sc;
+  215   1          DataToSend[_cnt++] = ac;
+  216   1          
+  217   1          for(x = 0;x<_cnt;x++)
+  218   1          {
+  219   2              uart_putchar(DEBUG_UART,DataToSend[x]);
+  220   2          }
+  221   1      }
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =      1627     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =    ------     ------
+  xdata-const size     =    ------     ------
+  edata size           =        60         28
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =    ------     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

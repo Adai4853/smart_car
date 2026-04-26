@@ -1,0 +1,229 @@
+C251 COMPILER V5.60.0,  LANE_DECISION                                                      12/07/22  16:46:46  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE LANE_DECISION
+OBJECT MODULE PLACED IN .\Out_File\LANE_DECISION.obj
+COMPILER INVOKED BY: D:\Software\keil\Keil_v5\C251\BIN\C251.EXE ..\CODE\LANE_DECISION.c XSMALL INTR2 WARNINGLEVEL(3) BRO
+                    -WSE INCDIR(..\..\Libraries\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\seekfree_peripheral;..\CODE;..\U
+                    -SER\inc;..\USER\src) DEBUG PRINT(.\Out_File\LANE_DECISION.lst) TABS(2) OBJECT(.\Out_File\LANE_DECISION.obj) 
+
+stmt  level    source
+
+    1            #include "LANE_DECISION.h"
+    2            #include "headfile.h"
+    3            extern InrcPidNode slpid;
+    4            extern InrcPidNode srpid;
+    5            extern PosiPidNode mpid;
+    6            extern PosiPidNode epid;
+    7            extern int g;
+    8            int decision=0;
+    9            extern  float wrong_1;
+   10            //extern int AD_G_Left,AD_G_LeftM,AD_G_Middle,AD_G_RightM,AD_G_Right;
+   11            extern int zhidao_flag;
+   12            extern int zhidao_F2;
+   13            _SANCHAVAR_ SanchaVar;//判断三叉状态机的剩余个数是否大于1
+   14            _HUANDAOVAR_ huandaovar;//判断环岛顺序
+   15            extern MainStatusNode MainStatus;
+   16            int time_num=20;
+   17            extern float motospeed;
+   18            float pcontrol=8.5;
+   19            float last_err;
+   20            int backup = 0;
+   21            float last_lenthL;
+   22          float adc_error_last=0;
+   23          float adsum_error=0;
+   24          float ad_curr;
+   25          int shizi_F = 0;
+   26            int SanchaQuantitySurplus(void)
+   27            {
+   28   1        if(SanchaVar.quantity >= 1)
+   29   1        {
+   30   2          return _itrue;//有剩余
+   31   2        }
+   32   1        else
+   33   1        {
+   34   2          return _ifalse;//无剩余
+   35   2        }
+   36   1        }
+   37            /*******************直道执行*************************/
+   38            void zhidao_do(void){
+   39   1        moto = motospeed;
+   40   1       /*十字*/
+   41   1        if(EncoderData.rightLength>3&&(ADC[0]>=95&&ADC[4]>=95&&ADC[1]>=90&&ADC[3]<50)
+   42   1          ||(ADC[0]>=85&&ADC[4]>=85&&ADC[1]>90&&ADC[3]<40))
+   43   1          /*(( ADC[3]>=80&&ADC[4]>=95 && (ADC[1]<85))&&( ADC[0]>=80&&ADC[4]>=85 && ADC[3]<40))||dianganqiangdu>=3
+             -50*/   
+   44   1        {
+   45   2          shizi_F=1;
+   46   2          //key_sancha=0;
+   47   2        g=1;
+   48   2        EncoderData.leftLength=0;
+   49   2        zhijiaowan = 0;
+   50   2        last_lenthL=0;
+   51   2        }
+   52   1      
+   53   1          if(dianganqiangdu>290)//入环岛
+   54   1          {
+   55   2            key_sancha=0;
+   56   2            EncoderData.leftLength=0;
+C251 COMPILER V5.60.0,  LANE_DECISION                                                      12/07/22  16:46:46  PAGE 2   
+
+   57   2            ad_curr=0-wrong4;//error_curr=expc - curr
+   58   2            adsum_error+=ad_curr;
+   59   2            if(adsum_error>30)
+   60   2        { adsum_error=30;}
+   61   2        else if(adsum_error<-30)
+   62   2        { adsum_error=-30;}
+   63   2            error1=KP*ad_curr+KI*adsum_error+KD*(ad_curr-adc_error_last);
+   64   2            // kp* error_curr + kd *(error_curr - error_last)
+   65   2            adc_error_last=ad_curr;//error_last
+   66   2      //    error1=_ilimit(error1+35*(1-2*decision),-150,150);
+   67   2        error1=_ilimit(error1,-150,150);
+   68   2      //    error1= CalcPosiPidOut(&epid,0,wrong4);
+   69   2          }
+   70   1          else
+   71   1          {
+   72   2            last_err=error1;
+   73   2            /*if(EncoderData.leftLength> 5)*/ key_sancha = 1;
+   74   2            if((ADC[5] + ADC[7])>30&&(ADC[5] + ADC[7])<50) wrong4 = 1.5*wrong4;
+   75   2            if((ADC[5] + ADC[7]) < 30) wrong4 = last_wrong1;/*30*/
+   76   2            else last_wrong1 = wrong4;
+   77   2            ad_curr=0-wrong4;//error_curr=expc - curr
+   78   2            adsum_error+=ad_curr;
+   79   2            if(adsum_error>30)
+   80   2        { adsum_error=30;}
+   81   2        else if(adsum_error<-30)
+   82   2        {   adsum_error=-30;}
+   83   2            error1=KP*ad_curr+KI*adsum_error+KD*(ad_curr-adc_error_last); // kp* error_curr + kd *(error_curr - er
+             -ror_last)
+   84   2            adc_error_last=ad_curr;//error_last
+   85   2        error1=last_err+_ilimit(error1-last_err,-9,9);
+   86   2          error1=_ilimit(error1,-150,150);
+   87   2          }
+   88   1          //error1=Filter_error(error1);
+   89   1      //    error1= CalcPosiPidOut(&epid,0,wrong4);
+   90   1          if(_abs(wrong4)>=15)
+   91   1          AckmDifSpeed(ServoPwm.servo_delta_duty,0,moto,&speed_L,&speed_R);
+   92   1          else{
+   93   2         speed_R = moto ;
+   94   2         speed_L = moto ;
+   95   2            
+   96   2          }
+   97   1          if(shizi_F) 
+   98   1          {
+   99   2            key_sancha = 0;
+  100   2            if(EncoderData.leftLength>3.5)
+  101   2            {
+  102   3              shizi_F = 0;
+  103   3            }
+  104   2          
+  105   2          }
+  106   1        ServoPwm.servo_delta_duty=(int)(error1); 
+  107   1      
+  108   1        }
+  109          
+  110            /***********************三叉状态机*********************/
+  111            void Sancha_Fsm(void)
+  112            {
+  113   1        switch(CyberData.roadType)
+  114   1        {
+  115   2          case SANCHA_IN :
+  116   2          { 
+  117   3      //      key_sancha=0;
+  118   3            moto = 15;//speed_L = moto ;speed_R = moto ;
+  119   3            if(SanchaVar.sancha_flag == -1) 
+  120   3      {
+  121   4        ServoPwm.servo_delta_duty = (SanchaVar.sancha_flag)*60;
+C251 COMPILER V5.60.0,  LANE_DECISION                                                      12/07/22  16:46:46  PAGE 3   
+
+  122   4      //  if(EncoderData.rightLength>1.3) ServoPwm.servo_delta_duty = (SanchaVar.sancha_flag)*120;//time_num-- 1
+             -5速度右拐
+  123   4        if(/*EncoderData.rightLength>0.9*/EncoderData.rightLength>0.1) ServoPwm.servo_delta_duty = (SanchaVar.sa
+             -ncha_flag)*120;//time_num-- 15速度右拐
+  124   4      }
+  125   3          else ServoPwm.servo_delta_duty = (SanchaVar.sancha_flag)*150;//time_num--
+  126   3          AckmDifSpeed(ServoPwm.servo_delta_duty,0,moto,&speed_L,&speed_R);
+  127   3          SetServoPwmDuty();
+  128   3          SetMotorPwmDuty();
+  129   3            if((EncoderData.rightLength>1.3&&SanchaVar.sancha_flag == 1)||(EncoderData.rightLength>1.5
+  130   3              &&SanchaVar.sancha_flag == -1))//if(time_num== 0)
+  131   3              CyberData.roadType =SANCHA__INSIDE;
+  132   3          }
+  133   2            break;
+  134   2          case SANCHA__INSIDE :
+  135   2          {
+  136   3            moto = 25;
+  137   3            //epid.kp= _ilimit((wrong1*wrong1*0.129+130)*0.01,0.1,4);
+  138   3            
+  139   3            wrong1= 120.0*(invSqrt(2*CyberData.adcL2) - invSqrt(2*CyberData.adcR2))/(invSqrt(2*CyberData.adcL2) + 
+             -invSqrt(2*CyberData.adcR2));
+  140   3        if((ADC[5] + ADC[7]) <=26 ) wrong1 = SANCHAlast_wrong1;
+  141   3        else SANCHAlast_wrong1 = wrong1;
+  142   3            error1= CalcPosiPidOut(&mpid,0,wrong1);
+  143   3            
+  144   3          ServoPwm.servo_delta_duty = (int)(error1);
+  145   3          AckmDifSpeed(ServoPwm.servo_delta_duty,0,moto,&speed_L,&speed_R);
+  146   3          SetServoPwmDuty();
+  147   3          SetMotorPwmDuty();
+  148   3            if(dianganqiangdu>230)
+  149   3              CyberData.roadType =SANCHA__OUT;
+  150   3          }
+  151   2          break;
+  152   2        
+  153   2          case SANCHA__OUT :
+  154   2          {
+  155   3            MainStatus = zhidao;
+  156   3            SanchaVar.quantity--;
+  157   3            key_sancha=0;
+  158   3            SanchaVar.sancha_flag=0;
+  159   3            EncoderData.leftLength=0;
+  160   3            EncoderData.rightLength=0;
+  161   3            CyberData.roadType =SANCHA_IN;
+  162   3          }
+  163   2          break;
+  164   2        } 
+  165   1        }
+  166            /***********************出库状态机*********************/
+  167          void chuku_Fsm(void)
+  168          {
+  169   1        switch(CyberData.roadType)
+  170   1        {
+  171   2        case CHUKU_BEGIN :
+  172   2        { 
+  173   3         moto=15;
+  174   3         ServoPwm.servo_delta_duty = 120*(zuoku-youku);
+  175   3          AckmDifSpeed(ServoPwm.servo_delta_duty,0,moto,&speed_L,&speed_R);
+  176   3         if((EncoderData.rightLength>3&&(zuoku==1))||(EncoderData.rightLength>2&&(youku==1))){
+  177   4          MainStatus = zhidao;
+  178   4          zhidao_do();
+  179   4         AckmDifSpeed(ServoPwm.servo_delta_duty,0,moto,&speed_L,&speed_R);
+  180   4           chuku_flag=0;}
+  181   3        }break;
+  182   2       }
+  183   1      }
+
+C251 COMPILER V5.60.0,  LANE_DECISION                                                      12/07/22  16:46:46  PAGE 4   
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =      1438     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =    ------     ------
+  xdata-const size     =    ------     ------
+  edata size           =        40     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =        48     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

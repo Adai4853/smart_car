@@ -1,0 +1,169 @@
+C251 COMPILER V5.60.0,  main                                                               12/07/22  16:41:06  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE main
+OBJECT MODULE PLACED IN .\Out_File\main.obj
+COMPILER INVOKED BY: D:\Software\keil\Keil_v5\C251\BIN\C251.EXE ..\USER\src\main.c XSMALL INTR2 WARNINGLEVEL(3) BROWSE I
+                    -NCDIR(..\..\Libraries\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\seekfree_peripheral;..\CODE;..\USER\i
+                    -nc;..\USER\src) DEBUG PRINT(.\Out_File\main.lst) TABS(2) OBJECT(.\Out_File\main.obj) 
+
+stmt  level    source
+
+    1          /********************************************************************************************************
+             -*************
+    2           * COPYRIGHT NOTICE
+    3           * Copyright (c) 2020,逐飞科技
+    4           * All rights reserved.
+    5           * 技术讨论QQ群：一群：179029047(已满)  二群：244861897(已满)  三群：824575535
+    6           *
+    7           * 以下所有内容版权均属逐飞科技所有，未经允许不得用于商业用途，
+    8           * 欢迎各位使用并传播本程序，修改内容时必须保留逐飞科技的版权声明。
+    9           *
+   10           * @file          main
+   11           * @company       成都逐飞科技有限公司
+   12           * @author        逐飞科技(QQ790875685)
+   13           * @version       查看doc内version文件 版本说明
+   14           * @Software    MDK FOR C251 V5.60
+   15           * @Target core   STC32G12K128
+   16           * @Taobao      https://seekfree.taobao.com/
+   17           * @date          2020-12-18
+   18           ********************************************************************************************************
+             -************/
+   19          
+   20          #include "headfile.h"
+   21          InrcPidNode slpid;
+   22          InrcPidNode srpid;
+   23          PosiPidNode mpid;
+   24          PosiPidNode epid;
+   25          PosiPidNode huan_pid;
+   26           float imu[1];
+   27          
+   28          MainStatusNode MainStatus; //初始化循环状态机
+   29          int adflag=0;
+   30          float motospeed=25;
+   31          unsigned char qidong_flag=1;//1启动
+   32          
+   33          
+   34          void qidong(void)
+   35          {
+   36   1        if(P14==0)
+   37   1        {
+   38   2          for(i = 0;i< 10;i++)
+   39   2          delay_ms(200);
+   40   2          qidong_flag=1;
+   41   2        }
+   42   1      }
+   43          /*
+   44           *关于内核频率的设定，可以查看board.h文件
+   45           *在board_init中,已经将P54引脚设置为复位
+   46           *如果需要使用P54引脚,可以在board.c文件中的board_init()函数中删除SET_P54_RESRT即可
+   47           */
+   48          void main()
+   49          {
+   50   1          WTST = 0;               //设置程序代码等待参数，赋值为0可将CPU执行程序的速度设置为最快
+   51   1          
+   52   1        DisableGlobalIRQ();   //关闭总中断
+   53   1        
+   54   1          //sys_clk可选值:35000000，30000000, 27000000. 24000000, 22118400, 20000000, 18432000, 12000000, 11059
+             -200, 6000000, 5529600。
+C251 COMPILER V5.60.0,  main                                                               12/07/22  16:41:06  PAGE 2   
+
+   55   1          //设置系统频率，此频率需要跟STC-ISP软件中的 <输入用户程序运行的IRC频率>选项的频率一致。
+   56   1          //如果频率设置不对，将会导致串口的数据不正常,PWM的工作不正常等等。
+   57   1          sys_clk = 35000000;     //设置系统频率为35MHz
+   58   1          init_cnt = 1;       //任务调度开关
+   59   1      //  systerm_int();
+   60   1        board_init();     //初始化寄存器
+   61   1        //此处编写用户代码(例如：外设初始化代码等)
+   62   1      //  lcd_init();
+   63   1      //    pit_timer_ms(TIM_4,1);//定时器4初始化
+   64   1      lcd_init();//lcd初始化
+   65   1        adc_init(ADC_P05,0);            //P03引脚   具体通道与引脚对应关系可以查看zf_adc.h文件
+   66   1        adc_init(ADC_P03,0);            //P01引脚   具体通道与引脚对应关系可以查看zf_adc.h文件
+   67   1        adc_init(ADC_P02,0);            //P10引脚   具体通道与引脚对应关系可以查看zf_adc.h文件
+   68   1        adc_init(ADC_P01,0);            //P02引脚   具体通道与引脚对应关系可以查看zf_adc.h文件
+   69   1        adc_init(ADC_P00,0);            //P00引脚   具体通道与引脚对应关系可以查看zf_adc.h文件
+   70   1        adc_init(ADC_P13,0);            //P11引脚   具体通道与引脚对应关系可以查看zf_adc.h文件
+   71   1        adc_init(ADC_P15,0);            //P00引脚   具体通道与引脚对应关系可以查看zf_adc.h文件
+   72   1        adc_init(ADC_P14,0);
+   73   1      //  lcd_showstr(7*8,0,"ADC Init...");
+   74   1      //  GPIOInit(PORTA,13, GPI,0);//PLLInit(PLL180); //初始化
+   75   1      //  DMACount_Init(DMA_CH3,PTA12,65535,DMA_rising_down);
+   76   1      //  ctimer_count_init(TIMN_enum_TIM_0);
+   77   1        SetPosiPidParm(&epid,2.50,0,10);//设置位置式PID参数——舵机
+   78   1        SetPosiPidParm(&mpid,4.05,0,20);//三岔舵机转角
+   79   1        SetPosiPidParm(&huan_pid,3.89,0,10);//十字舵机转角
+   80   1      //  SetPosiPidParm(&wpid,1.2,0,0);//电机差速
+   81   1      //  SetInrcPidParm(&slpid,280,50,370);//设置增量式PID参数——控速左轮
+   82   1      //  SetInrcPidParm(&srpid,280,50,370);//设置增量式PID参数——控速右轮
+   83   1        SetInrcPidParm(&slpid,215,40,100);//设置增量式PID参数——控速左轮
+   84   1        SetInrcPidParm(&srpid,215,40,100);//设置增量式PID参数——控速右轮
+   85   1        slpid.limit_out_abs=50000;
+   86   1        srpid.limit_out_abs=50000;
+   87   1        epid.limit_out_abs=150;//舵机PID限幅 400
+   88   1        mpid.limit_out_abs=150;
+   89   1      //  lcd_showstr(7*8,1,"PID Init...");
+   90   1        huandaovar.huandao_out_flag=0;
+   91   1        DoubleMotorPwmInit();//双电机PWM初始化
+   92   1        ServoPwmInit();//舵机pwm初始化
+   93   1      //  lcd_showstr(7*8,2,"PWM Init...");
+   94   1        EncoderInit();//编码器初始化
+   95   1      //  lcd_showstr(7*8,3,"CODER Init...");
+   96   1        SanchaVar.quantity=1;
+   97   1        SanchaVar.sancha_flag=0;
+   98   1        MainStatus=zhidao;
+   99   1        EncoderClear();
+  100   1        EncoderData.leftLength  = 0;
+  101   1        EncoderData.rightLength = 0;
+  102   1        last_lenthL=0;
+  103   1        CyberData.roadType =SANCHA_IN;
+  104   1        KeyInit();
+  105   1        mpu6050_init();
+  106   1        huandaovar.huandao_flag=1; 
+  107   1        key_wandao=0;
+  108   1       
+  109   1        key_sancha=1;
+  110   1        pit_timer_ms(TIM_3,1);
+  111   1        pit_timer_ms(TIM_4,1);//定时器4初始化
+  112   1        //总中断最后开启
+  113   1        EnableGlobalIRQ();    //开启总中断
+  114   1          while(1) 
+  115   1        {
+  116   2      //    get_mpu6050_accdata();
+  117   2      //    get_mpu6050_gyro();
+  118   2      //   mpu_imuUpdate(0.006);
+  119   2      //    ANOTC_Send2(Exp_V.left,Exp_V.right,Now_V.left,Now_V.right);
+  120   2      //    ANOTC_Send_int16(0xF1,10,data2);
+C251 COMPILER V5.60.0,  main                                                               12/07/22  16:41:06  PAGE 3   
+
+  121   2      //    ANOTC_Send_int162(0xF2,7,data3);
+  122   2      //    ANOTC_Send(MainStatus,kep_16);    
+  123   2          ANOTC_Send4(ADC[0],ADC[1],ADC[2],ADC[3],ADC[4],ADC[5],ADC[6],ADC[7]);
+  124   2          AppDataShowFunction(); //此处编写需要循环执行的代码
+  125   2        }
+  126   1      }
+  127          
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =       476     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =    ------     ------
+  xdata-const size     =    ------     ------
+  edata size           =       165     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =        19     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

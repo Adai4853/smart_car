@@ -1,0 +1,41 @@
+C251 COMPILER V5.60.0,  path                                                               12/07/22  16:41:08  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE path
+OBJECT MODULE PLACED IN .\Out_File\path.obj
+COMPILER INVOKED BY: D:\Software\keil\Keil_v5\C251\BIN\C251.EXE ..\CODE\path.c XSMALL INTR2 WARNINGLEVEL(3) BROWSE INCDI
+                    -R(..\..\Libraries\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\seekfree_peripheral;..\CODE;..\USER\inc;.
+                    -.\USER\src) DEBUG PRINT(.\Out_File\path.lst) TABS(2) OBJECT(.\Out_File\path.obj) 
+
+stmt  level    source
+
+    1          #include "headfile.h"
+    2          int16 kep_16;
+    3          float key_sancha,key_wandao;
+    4          int timer=0;
+    5          int zhidao_flag = 0;
+    6          //int zhidao_flag2= 0;
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =    ------     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =    ------     ------
+  xdata-const size     =    ------     ------
+  edata size           =        14     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =        12     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

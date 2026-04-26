@@ -1,0 +1,226 @@
+C251 COMPILER V5.60.0,  pid                                                                12/07/22  14:10:32  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE pid
+OBJECT MODULE PLACED IN .\Out_File\pid.obj
+COMPILER INVOKED BY: E:\STC16\Keil_v5\C251\BIN\C251.EXE pid.c XSMALL INTR2 WARNINGLEVEL(3) BROWSE INCDIR(..\..\Libraries
+                    -\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\seekfree_peripheral;..\CODE;..\USER\inc;..\USER\src) DEBUG
+                    - PRINT(.\Out_File\pid.lst) TABS(2) OBJECT(.\Out_File\pid.obj) 
+
+stmt  level    source
+
+    1          /**
+    2           * @file PID.c
+    3           * @brief PID
+    4           * @author KurehaTian (1316497021@qq.com)
+    5           * @date 2022-01-10
+    6           * 
+    7           * Copyright (c) 2022 Cyber10@Cybersmartcar
+    8           */
+    9          
+   10          //
+   11          //本文件包括位置式PID（Positional PID）算法和增量式（incremental PID）PID算法
+   12          //用户可可再外部函数声明其结构体和调用本头文件函数来使用两种PID
+   13          //位置式PID的参数调节方法：先调节KP，待出现抖动再调节KI（KI一般为0.0几），�
+             -��后调节KD（KD一般很大）
+   14          //增量式PID的参数调节方法：先调节KI，再调节KP（步进电机用增量式PID较好）
+   15          
+   16          #include "PID.h"
+   17          
+   18          //PID结构体初始化说明,以位置式PID为例:
+   19          
+   20          /**********位置式PID部分**********/
+   21          //u(k) = Kp*e(k) + Ki*∑e + Kd*Δe(k) , 式中Δe(k)=e(k)-e(k-1)
+   22          //设置位置式PID参数
+   23          void SetPosiPidParm(PosiPidNode *pid, float kp, float ki, float kd)
+   24          {
+   25   1          //限制范围
+   26   1          if (kp < 0)
+   27   1          {
+   28   2              kp = 0;
+   29   2          }
+   30   1          if (ki < 0)
+   31   1          {
+   32   2              ki = 0;
+   33   2          }
+   34   1          if (kd < 0)
+   35   1          {
+   36   2              kd = 0;
+   37   2          }
+   38   1          pid->kp = kp;
+   39   1          pid->ki = ki;
+   40   1          pid->kd = kd;
+   41   1      }
+   42          
+   43          //计算位置式PID输出
+   44          //输入参数
+   45          //expc:期望值
+   46          //curr:当前值
+   47          float CalcPosiPidOut(PosiPidNode *pid, float expc, float curr)
+   48          {
+   49   1          float ep = pid->kp, ei = pid->ki, ed = pid->kd;
+   50   1          float posi_out = 0;
+   51   1         if(curr > 3) curr -= 3;// 死区
+   52   1        else if(curr < -3)curr += 3;
+   53   1          pid->error_curr = expc - curr;
+   54   1          pid->sum_error += pid->error_curr;
+   55   1       
+   56   1          ep = pid->error_curr;
+C251 COMPILER V5.60.0,  pid                                                                12/07/22  14:10:32  PAGE 2   
+
+   57   1          ei = pid->sum_error;
+   58   1          ed = pid->error_curr - pid->error_last;
+   59   1        if(pid->sum_error>30)
+   60   1        { pid->sum_error=30;}
+   61   1        else if(pid->sum_error<-30)
+   62   1        { pid->sum_error=-30;}
+   63   1          posi_out = pid->kp * ep + pid->ki * ei + pid->kd * ed;
+   64   1          if (posi_out > pid->limit_out_abs)
+   65   1          {
+   66   2              posi_out = pid->limit_out_abs;
+   67   2          }
+   68   1          else if (posi_out < -pid->limit_out_abs)
+   69   1          {
+   70   2              posi_out = -pid->limit_out_abs;
+   71   2          }
+   72   1      
+   73   1          pid->error_last = pid->error_curr;
+   74   1      
+   75   1          return posi_out;
+   76   1      }
+   77          
+   78          /**********位置式PD部分**********/
+   79          //u(k) = Kp*e(k) + Kd*Δe(k) , 式中Δe(k)=e(k)-e(k-1)
+   80          //设置位置式PD参数
+   81          void SetPosiPdParm(PosiPidNode *pid, float kp, float kd)
+   82          {
+   83   1          //限制范围
+   84   1          if (kp < 0)
+   85   1          {
+   86   2              kp = 0;
+   87   2          }
+   88   1          if (kd < 0)
+   89   1          {
+   90   2              kd = 0;
+   91   2          }
+   92   1          pid->kp = kp;
+   93   1          pid->kd = kd;
+   94   1      }
+   95          
+   96          //计算位置式PD输出
+   97          float CalcPosiPdOut(PosiPidNode *pid, float expc, float curr)
+   98          {
+   99   1          float ep = 0, ed = 0;
+  100   1          float posi_out = 0;
+  101   1      
+  102   1          pid->error_curr = expc - curr;
+  103   1      
+  104   1          ep = pid->error_curr;
+  105   1          ed = pid->error_curr - pid->error_last;
+  106   1      
+  107   1          posi_out = pid->kp * ep + pid->kd * ed;
+  108   1          if (posi_out > pid->limit_out_abs)
+  109   1          {
+  110   2              posi_out = pid->limit_out_abs;
+  111   2          }
+  112   1          else if (posi_out < -pid->limit_out_abs)
+  113   1          {
+  114   2              posi_out = -pid->limit_out_abs;
+  115   2          }
+  116   1      
+  117   1          pid->error_last = pid->error_curr;
+  118   1      
+  119   1          return posi_out;
+  120   1      }
+  121          
+  122          /**********增量式PID部分**********/
+C251 COMPILER V5.60.0,  pid                                                                12/07/22  14:10:32  PAGE 3   
+
+  123          //Δu(k)=u(k)-u(k-1) = Kp*Δe(k)+ Ki*e(k)+ Kd*[Δe(k)-Δe(k-1)] ，式中Δe(k)=e(k)-e(k-1)
+  124          
+  125          //设置增量式PID参数
+  126          void SetInrcPidParm(InrcPidNode *pid, float kp, float ki, float kd)
+  127          {
+  128   1          //限制范围
+  129   1          if (kp < 0)
+  130   1          {
+  131   2              kp = 0;
+  132   2          }
+  133   1          if (ki < 0)
+  134   1          {
+  135   2              ki = 0;
+  136   2          }
+  137   1          if (kd < 0)
+  138   1          {
+  139   2              kd = 0;
+  140   2          }
+  141   1          pid->kp = kp;
+  142   1          pid->ki = ki;
+  143   1          pid->kd = kd;
+  144   1      }
+  145          
+  146          //计算增量式PID目标增量
+  147          //输入参数
+  148          //expc:期望值
+  149          //curr:当前值
+  150          float CalcInrcPidOut(InrcPidNode *pid, float expc, float curr)
+  151          {
+  152   1          float ep = 0, ei = 0, ed = 0;
+  153   1          float inrc_out = 0;
+  154   1      
+  155   1          pid->error_curr = expc - curr;
+  156   1      
+  157   1          ep = pid->error_curr - pid->error_last;
+  158   1          ei = pid->error_curr;
+  159   1          ed = pid->error_curr - 2 * pid->error_last + pid->error_pre;
+  160   1      
+  161   1          inrc_out = pid->kp * ep + pid->ki * ei + pid->kd * ed;
+  162   1          if (inrc_out > pid->limit_out_abs)
+  163   1          {
+  164   2              inrc_out = pid->limit_out_abs;
+  165   2          }
+  166   1          else if (inrc_out < -pid->limit_out_abs)
+  167   1          {
+  168   2              inrc_out = -pid->limit_out_abs;
+  169   2          }
+  170   1      
+  171   1          pid->error_pre = pid->error_last;
+  172   1          pid->error_last = pid->error_curr;
+  173   1      
+  174   1          return inrc_out;
+  175   1      }
+  176          
+  177          
+  178          
+  179          
+*** WARNING C183 IN LINE 99 OF pid.c: dead assignment eliminated
+*** WARNING C183 IN LINE 99 OF pid.c: dead assignment eliminated
+*** WARNING C183 IN LINE 152 OF pid.c: dead assignment eliminated
+*** WARNING C183 IN LINE 152 OF pid.c: dead assignment eliminated
+*** WARNING C183 IN LINE 152 OF pid.c: dead assignment eliminated
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =       823     ------
+C251 COMPILER V5.60.0,  pid                                                                12/07/22  14:10:32  PAGE 4   
+
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =    ------     ------
+  xdata-const size     =    ------     ------
+  edata size           =    ------         40
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =    ------     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  5 WARNING(S),  0 ERROR(S)

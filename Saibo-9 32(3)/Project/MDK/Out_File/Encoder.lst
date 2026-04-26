@@ -1,0 +1,120 @@
+C251 COMPILER V5.60.0,  Encoder                                                            12/07/22  16:41:06  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE Encoder
+OBJECT MODULE PLACED IN .\Out_File\Encoder.obj
+COMPILER INVOKED BY: D:\Software\keil\Keil_v5\C251\BIN\C251.EXE ..\CODE\Encoder.c XSMALL INTR2 WARNINGLEVEL(3) BROWSE IN
+                    -CDIR(..\..\Libraries\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\seekfree_peripheral;..\CODE;..\USER\in
+                    -c;..\USER\src) DEBUG PRINT(.\Out_File\Encoder.lst) TABS(2) OBJECT(.\Out_File\Encoder.obj) 
+
+stmt  level    source
+
+    1          #include "headfile.h"
+    2          #define DIR1 P75
+    3          #define DIR2 P76
+    4          /*
+    5          *  C File Name : uart.c
+    6          *  Author : LinXiaozhu
+    7          *  File Brief : uart send data function
+    8          *  Date : 2019/4/6
+    9          *  Copyright ? 2019年 赛博智能车实验室. All rights reserved.
+   10          /*变量的定义*/
+   11          EncoderDataNode EncoderData;
+   12          const static float speed_Para =  GEAR_PROPOR / LINE_OF_CODER /  POOR_SPEED;
+   13          
+   14          /*函数的定义*/
+   15          //编码器初始化
+   16          void EncoderInit(void)
+   17          {
+   18   1        ctimer_count_init(CTIM1_P35);//左
+   19   1        ctimer_count_init(CTIM0_P34);
+   20   1      }
+   21          
+   22          //编码器积分数据清空
+   23          void EncoderClear(void)
+   24          {
+   25   1        ctimer_count_clean(CTIM1_P35);
+   26   1        ctimer_count_clean(CTIM0_P34);
+   27   1      }
+   28          
+   29          //编码器数据读取
+   30          void EncoderDataGet(void)
+   31          {
+   32   1        //左编码器
+   33   1        if(DIR1 == 1)
+   34   1          {
+   35   2            EncoderData.leftEncoder = ctimer_count_read(CTIM0_P34);
+   36   2          }
+   37   1          else
+   38   1          {
+   39   2            EncoderData.leftEncoder= ctimer_count_read(CTIM0_P34) * -1;
+   40   2          }
+   41   1      
+   42   1        //右编码器
+   43   1            if(DIR2 == 0)
+   44   1          {
+   45   2            EncoderData.rightEncoder = ctimer_count_read(CTIM1_P35);
+   46   2          }
+   47   1          else
+   48   1          {
+   49   2            EncoderData.rightEncoder = ctimer_count_read(CTIM1_P35) * -1;
+   50   2          }
+   51   1          
+   52   1          //清零
+   53   1          EncoderClear();
+   54   1          
+   55   1          
+   56   1          EncoderData.leftLength  += EncoderData.leftEncoder  * speed_Para;
+   57   1          EncoderData.rightLength += EncoderData.rightEncoder * speed_Para;
+C251 COMPILER V5.60.0,  Encoder                                                            12/07/22  16:41:06  PAGE 2   
+
+   58   1      }
+   59          
+   60          //encoder
+   61          //int vset_left=0;
+   62          //int vset_right=0;
+   63          int leftcnt,rightcnt;
+   64          
+   65          //int leftverr,rightverr;
+   66          //int deltleftv,deltrightv;
+   67          //
+   68          //void v_control(void)
+   69          //{  
+   70          //  EncoderDataGet();
+   71          //  
+   72          //  leftcnt=EncoderData.leftEncoder;
+   73          //  rightcnt=EncoderData.rightEncoder;
+   74          //  
+   75          //  leftverr=leftcnt*1-vset_left;
+   76          //  rightverr=rightcnt*1-vset_right;
+   77          //  
+   78          //  deltleftv=CalcPosiPidOut(&v_leftPid,0,leftverr);
+   79          //  deltrightv=CalcPosiPidOut(&v_rightPid,0,rightverr);
+   80          //  
+   81          //  PwmInfo.MotorPwm.duty_motor1=1000-deltrightv;
+   82          //  PwmInfo.MotorPwm.duty_motor2=1000-deltleftv; 
+   83          //}
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =       154     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =    ------     ------
+  xdata-const size     =    ------     ------
+  edata size           =        16     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =         4     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

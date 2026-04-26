@@ -1,0 +1,150 @@
+C251 COMPILER V5.60.0,  LANE_SIMPLE                                                        12/07/22  16:48:53  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE LANE_SIMPLE
+OBJECT MODULE PLACED IN .\Out_File\LANE_SIMPLE.obj
+COMPILER INVOKED BY: D:\Software\keil\Keil_v5\C251\BIN\C251.EXE ..\CODE\LANE_SIMPLE.c XSMALL INTR2 WARNINGLEVEL(3) BROWS
+                    -E INCDIR(..\..\Libraries\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\seekfree_peripheral;..\CODE;..\USE
+                    -R\inc;..\USER\src) DEBUG PRINT(.\Out_File\LANE_SIMPLE.lst) TABS(2) OBJECT(.\Out_File\LANE_SIMPLE.obj) 
+
+stmt  level    source
+
+    1          #include "headfile.h"
+    2          _WANDAOVAR_ wandaoVar;
+    3          extern MainStatusNode MainStatus;
+    4          extern InrcPidNode slpid;
+    5          extern InrcPidNode srpid;
+    6          extern PosiPidNode mpid;
+    7          extern PosiPidNode epid;
+    8          float last_lenth=0;
+    9          int wandao_flag =0;
+   10          float kp_w=1.06;
+   11          //extern float kp_s;
+   12          
+   13          
+   14          void wandao_do(void)
+   15          {
+   16   1        kep_16 = (int)(epid.kp*100);
+   17   1      
+   18   1        error1= CalcPosiPidOut(&mpid,0,wrong4);
+   19   1          moto = 25;
+   20   1      
+   21   1        ServoPwm.servo_delta_duty = (int)(error1);
+   22   1        AckmDifSpeed(ServoPwm.servo_delta_duty,0,moto,&speed_L,&speed_R);
+   23   1          
+   24   1      }
+   25          
+   26          void lianxuwandao_do(void)
+   27          {
+   28   1        ServoPwm.servo_delta_duty = 0.7*(int)(CalcPosiPidOut(&epid,0, wrong1));
+   29   1          moto = 20;
+   30   1          SetServoPwmDuty();
+   31   1          SetMotorPwmDuty();
+   32   1      }
+   33          
+   34          void wandao_Fsm(void){
+   35   1        switch(CyberData.roadType)
+   36   1        {
+   37   2          case wandao_IN :
+   38   2          {
+   39   3            wandao_do();
+   40   3            if(((EncoderData.rightLength-last_lenth)>1.5)&&(((CyberData.adcLM >CyberData.adcRM) && CyberData.adcRM
+             - > 650) || ((CyberData.adcLM <CyberData.adcRM) && CyberData.adcLM > 650) || CyberData.adcM>1250 || (CyberData.adcR>1900)
+             - || (CyberData.adcL>1900))&&(_abs(wrong1)<=22) )
+   41   3            {
+   42   4              MainStatus = zhidao;
+   43   4              EncoderData.rightLength=0;
+   44   4              wandao_flag = 0;      }
+   45   3              
+   46   3          }
+   47   2            break;
+   48   2        }
+   49   1      } 
+   50          
+   51          void lianxuwandao_Fsm(void){
+   52   1        switch(CyberData.roadType)
+   53   1        {
+   54   2          case lianxuwandao_IN :
+   55   2          {
+C251 COMPILER V5.60.0,  LANE_SIMPLE                                                        12/07/22  16:48:53  PAGE 2   
+
+   56   3            lianxuwandao_do();
+   57   3            if(((CyberData.adcLM >CyberData.adcRM) && CyberData.adcRM > 600) && ((CyberData.adcLM <CyberData.adcRM
+             -) && CyberData.adcLM > 600))
+   58   3              MainStatus = zhidao;
+   59   3          }
+   60   2            break;
+   61   2        }
+   62   1      } 
+   63          //void shizi_do(void)
+   64          //{
+   65          //  error1=CalcPosiPidOut(&mpid,0, wrong1);
+   66          //  error2 = 200- 0.1*CyberData.adcM;
+   67          ////  error2=_ilimit(kp_s*error2,25,150);
+   68          //  if(CyberData.adcLM < CyberData.adcRM)
+   69          //  error2=-error2;
+   70          //  moto=30;
+   71          //  if(EncoderData.rightLength < 4.1)
+   72          //    error2 = error1;
+   73          ////  if(((CyberData.adcLM <300)&& (CyberData.adcRM<500)) || ((CyberData.adcRM <300)&& (CyberData.adcLM<50
+             -0)) || (_abs(wrong1)<25) && (EncoderData.rightLength > 4.1) && (EncoderData.rightLength < 12.2))
+   74          //// {
+   75          ////   wrong1=_ilimit(wrong1,30,70);
+   76          ////  if(CyberData.adcLM >CyberData.adcRM)
+   77          ////  wrong1=-wrong1;
+   78          //// }
+   79          ////  error1=CalcPosiPidOut(&mpid,0, wrong1);
+   80          //  ServoPwm.servo_delta_duty = (int)(error2);
+   81          //  AckmDifSpeed(ServoPwm.servo_delta_duty,0,moto,&speed_L,&speed_R);
+   82          //    
+   83          //}
+   84          //void shizi_Fsm(void)
+   85          //{
+   86          //  switch(CyberData.roadType)
+   87          //  {
+   88          //    case shizi_IN :
+   89          //    {
+   90          //      shizi_do();
+   91          //      if((((CyberData.adcL > 3450) && (CyberData.adcR < 3500)) || ((CyberData.adcR > 3450) &&  (CyberData.
+             -adcL < 3500))) && (EncoderData.rightLength>12.2) && (CyberData.adcM > 1000))
+   92          //        {MainStatus = zhidao;
+   93          //          EncoderData.rightLength=0;} 
+   94          //    }
+   95          //      break;
+   96          //  }
+   97          //}
+   98          void podao_Fsm(void)
+   99          {
+  100   1        moto=20;
+  101   1        error1=CalcPosiPidOut(&mpid,0, wrong4);
+  102   1        ServoPwm.servo_delta_duty = (int)(error1);
+  103   1        if(EncoderData.rightLength>=8)
+  104   1        {MainStatus = zhidao;
+  105   2        y_angle=0;}
+  106   1      }
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =       406     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =    ------     ------
+  xdata-const size     =    ------     ------
+  edata size           =        14     ------
+  bit size             =    ------     ------
+C251 COMPILER V5.60.0,  LANE_SIMPLE                                                        12/07/22  16:48:53  PAGE 3   
+
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =        22     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

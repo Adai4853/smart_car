@@ -1,0 +1,40 @@
+C251 COMPILER V5.60.0,  numbers                                                            12/07/22  16:41:08  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE numbers
+OBJECT MODULE PLACED IN .\Out_File\numbers.obj
+COMPILER INVOKED BY: D:\Software\keil\Keil_v5\C251\BIN\C251.EXE ..\CODE\numbers.c XSMALL INTR2 WARNINGLEVEL(3) BROWSE IN
+                    -CDIR(..\..\Libraries\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\seekfree_peripheral;..\CODE;..\USER\in
+                    -c;..\USER\src) DEBUG PRINT(.\Out_File\numbers.lst) TABS(2) OBJECT(.\Out_File\numbers.obj) 
+
+stmt  level    source
+
+    1          #include "headfile.h"
+    2          float k_row = 1.0;
+    3          float k_xie = 0.0;
+    4          //float last_wrong2 = 0;
+    5           float chuku_flag=0;
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =    ------     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =    ------     ------
+  xdata-const size     =    ------     ------
+  edata size           =        12     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =        24     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

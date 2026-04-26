@@ -1,0 +1,461 @@
+C251 COMPILER V5.60.0,  time_set                                                           12/07/22  16:41:01  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE time_set
+OBJECT MODULE PLACED IN .\Out_File\time_set.obj
+COMPILER INVOKED BY: D:\Software\keil\Keil_v5\C251\BIN\C251.EXE ..\CODE\time_set.c XSMALL INTR2 WARNINGLEVEL(3) BROWSE I
+                    -NCDIR(..\..\Libraries\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\seekfree_peripheral;..\CODE;..\USER\i
+                    -nc;..\USER\src) DEBUG PRINT(.\Out_File\time_set.lst) TABS(2) OBJECT(.\Out_File\time_set.obj) 
+
+stmt  level    source
+
+    1          #include "headfile.h"
+    2          unsigned char init_cnt = 0; //任务调度开关
+    3          LoopTypedef Loop;
+    4          extern InrcPidNode slpid;
+    5          extern InrcPidNode srpid;
+    6          extern PosiPidNode mpid;
+    7          extern PosiPidNode epid;
+    8          extern _HUANDAOVAR_ huandaovar;
+    9          #define LED P52
+   10          #define  tube_1 P71
+   11          #define  tube_2 P73
+   12          int chujie=0;//出界标志位
+   13          //int huandao=0;//环岛标志为，0为未进，1为已近
+   14          float a=0;
+   15          int moto=20;
+   16          float y_angle=0;
+   17          float speed_L=0;
+   18          float speed_R=0;
+   19          int g;
+   20          int chujie_false=0;
+   21          int zhijiaowan=0;
+   22          extern int AD_G_Left,AD_G_LeftM,AD_G_Middle,AD_G_RightM,AD_G_Right;
+   23          extern MainStatusNode MainStatus;
+   24          extern unsigned char qidong_flag;
+   25          int32 time_clk=0;//每隔五毫秒计数一次
+   26          
+   27          void Loop_Check(void)
+   28          {
+   29   1        Loop.cnt_2ms ++;
+   30   1        Loop.cnt_5ms ++;
+   31   1        Loop.cnt_10ms ++;
+   32   1        Loop.cnt_20ms ++;
+   33   1        Loop.cnt_50ms ++;
+   34   1        Loop.check_flag = 1;
+   35   1      }
+   36          /*******************duty_loop mode1*******************/
+   37          void duty_Loop(void)
+   38          {
+   39   1        if(Loop.check_flag == 1)
+   40   1        {
+   41   2          duty_1ms();  //1ms
+   42   2          
+   43   2          if(Loop.cnt_2ms >=2)   //2ms
+   44   2          {
+   45   3            duty_2ms();
+   46   3            Loop.cnt_2ms = 0;
+   47   3          }
+   48   2          if(Loop.cnt_5ms >=5)   //5ms
+   49   2          {
+   50   3            duty_5ms();
+   51   3            Loop.cnt_5ms = 0;
+   52   3          }
+   53   2          if(Loop.cnt_10ms >=10) //10ms
+   54   2          {
+   55   3            duty_10ms();
+   56   3            Loop.cnt_10ms = 0;
+   57   3          }
+C251 COMPILER V5.60.0,  time_set                                                           12/07/22  16:41:01  PAGE 2   
+
+   58   2          if(Loop.cnt_20ms >=20) //20ms
+   59   2          {
+   60   3            duty_20ms();
+   61   3            Loop.cnt_20ms = 0;
+   62   3          }
+   63   2          if(Loop.cnt_50ms >=50) //50ms
+   64   2          {
+   65   3            duty_50ms();
+   66   3            Loop.cnt_50ms = 0;
+   67   3          }
+   68   2          
+   69   2          Loop.check_flag = 0;
+   70   2        }
+   71   1      }
+   72          void duty1_Loop(void)
+   73          {
+   74   1        if(Loop.check_flag == 1)
+   75   1        {
+   76   2          duty_1ms();  //1ms
+   77   2          
+   78   2          if(Loop.cnt_2ms >=2)   //2ms
+   79   2          {
+   80   3            duty1_2ms();
+   81   3            Loop.cnt_2ms = 0;
+   82   3          }
+   83   2          if(Loop.cnt_5ms >=5)   //5ms
+   84   2          {
+   85   3            duty1_5ms();
+   86   3            Loop.cnt_5ms = 0;
+   87   3          }
+   88   2          if(Loop.cnt_20ms >=20) //20ms
+   89   2          {
+   90   3            duty1_20ms();
+   91   3            Loop.cnt_20ms = 0;
+   92   3          }
+   93   2          if(Loop.cnt_50ms >=50) //50ms
+   94   2          {
+   95   3            duty1_50ms();
+   96   3            Loop.cnt_50ms = 0;
+   97   3          }
+   98   2          
+   99   2          Loop.check_flag = 0;
+  100   2        }
+  101   1      }
+  102          
+  103          
+  104          /*******************time_set mode1*******************/
+  105          
+  106          void duty1_1ms()        //1ms
+  107          {}
+  108          void duty1_2ms()        //2ms
+  109          {v1_control();}
+  110          void duty1_5ms()        //5ms
+  111          {
+  112   1        KeyContinuousCheck();
+  113   1        SetMotorPwmDuty(); 
+  114   1      }
+  115          void duty1_20ms()        //20ms
+  116          {}
+  117          void duty1_50ms()        //50ms
+  118          {}
+  119            
+  120          void duty_1ms()        //1ms
+  121          {
+  122   1        ADC_COL();//采集
+  123   1        
+C251 COMPILER V5.60.0,  time_set                                                           12/07/22  16:41:01  PAGE 3   
+
+  124   1      }
+  125          
+  126          void duty_2ms()        //2ms
+  127          {
+  128   1        if((chujie) && (chuku_flag!=1))
+  129   1        {
+  130   2          speed_L =0; 
+  131   2          speed_R =0; 
+  132   2        }
+  133   1      //  if((chujie_false) && (chuku_flag!=1))
+  134   1      //  {
+  135   1      //    speed_L =5; 
+  136   1      //    speed_R =5;
+  137   1      //  }
+  138   1        v_control();
+  139   1        ADC_Filter();//滑动滤波 影响
+  140   1        APP_DataShow();
+  141   1        
+  142   1      //    ADC_Scan();
+  143   1        ADC_Value();
+  144   1          
+  145   1      }
+  146          
+  147          void duty_5ms()        //5ms
+  148          {
+  149   1      //    get_mpu6050_accdata();
+  150   1      //    get_mpu6050_gyro();
+  151   1      //   mpu_imuUpdate(0.006);
+  152   1        //get_mpu6050_gyro();
+  153   1         ERRor_Analysis();
+  154   1        if(CyberData.adcL2<=300 && CyberData.adcR2<=300 &&(chuku_flag!=1)&&(ruku_flag!=2))//出界条件
+  155   1        {   if(ADC[0]<5
+  156   2          &&ADC[1]<5
+  157   2          &&ADC[2]<5
+  158   2          &&ADC[3]<5
+  159   2          &&ADC[4]<5
+  160   2          &&ADC[5]<5
+  161   2          &&ADC[6]<5
+  162   2          &&ADC[7]<5)
+  163   2          chujie=1;//真出界保护
+  164   2          else//假出界修正
+  165   2            chujie_false=1;
+  166   2        }
+  167   1        if((chujie||chujie_false) && CyberData.adcL2>=1000 && CyberData.adcR2>=1000)//出界还原
+  168   1        { chujie=0;
+  169   2        chujie_false=0;}
+  170   1        
+  171   1        if(qidong_flag){
+  172   2            switch(MainStatus)
+  173   2          {
+  174   3          case zhidao:       //
+  175   3          {
+  176   4          zhidao_do();
+  177   4            
+  178   4      //      huandao_judge();
+  179   4          state_analyze();
+  180   4          }
+  181   3            break;
+  182   3          
+  183   3          case huandao:   //
+  184   3          {Huandao_Fsm();}
+  185   3            break;
+  186   3          
+  187   3          case wandao:   //
+  188   3          {wandao_Fsm();}
+  189   3            break;
+C251 COMPILER V5.60.0,  time_set                                                           12/07/22  16:41:01  PAGE 4   
+
+  190   3          case lianxuwandao:   //
+  191   3          {lianxuwandao_Fsm();}
+  192   3            break;
+  193   3          
+  194   3          case ruku:   //
+  195   3          {ruku_Fsm();}
+  196   3            break;
+  197   3      
+  198   3          case sancha:       //
+  199   3          {Sancha_Fsm();}
+  200   3            break;
+  201   3          
+  202   3          case podao:   //
+  203   3          {podao_Fsm();}
+  204   3            break;
+  205   3          
+  206   3            case chuku:   //
+  207   3          {chuku_Fsm();}
+  208   3            break;
+  209   3        }
+  210   2      }
+  211   1        
+  212   1        SetServoPwmDuty();
+  213   1        SetMotorPwmDuty();
+  214   1      }
+  215          
+  216          void duty_10ms()        //10ms
+  217          {
+  218   1        if(mpu_gyro_y>-100 && mpu_gyro_y<100) mpu_gyro_y=mpu_gyro_y*0.001;
+  219   1        y_angle+=0.0005*mpu_gyro_y;
+  220   1         KeyContinuousCheck();//按键长按
+  221   1          time_clk++;
+  222   1        
+  223   1      }
+  224          
+  225          void duty_20ms()        //20ms
+  226          {
+  227   1         
+  228   1      }
+  229          
+  230          void duty_50ms()        //50ms
+  231          {
+  232   1      //get_mpu6050_accdata();
+  233   1      //  mpu_imuUpdate(0.006);
+  234   1      }
+  235          /*******************************************************************/
+  236          
+  237          void state_analyze()
+  238          {
+  239   1        /********************************防坡道误判***************************/
+  240   1      //  if(CyberData.adcM>1800)
+  241   1      // {
+  242   1      //   EncoderData.leftLength=0;
+  243   1      //   key_sancha=0;
+  244   1      // }
+  245   1      //   if(EncoderData.leftLength>15)
+  246   1      //   key_sancha=1;
+  247   1        
+  248   1        
+  249   1            /********************弯道***************************/
+  250   1      //  if((MainStatus!=wandao)
+  251   1      //    &&(wandao_flag== 0) 
+  252   1      //    &&(key_wandao==1)  
+  253   1      //    &&(EncoderData.rightLength>1.5) 
+  254   1      //    &&(((CyberData.adcLM >1700)
+  255   1      //         &&(CyberData.adcLM < 2400)
+C251 COMPILER V5.60.0,  time_set                                                           12/07/22  16:41:01  PAGE 5   
+
+  256   1      //         &&(CyberData.adcL>750)
+  257   1      //         &&(CyberData.adcL<1650)
+  258   1      //         &&(CyberData.adcR<350))
+  259   1      //      ||((CyberData.adcRM >1400)
+  260   1      //         &&(CyberData.adcRM < 2450) 
+  261   1      //         &&(CyberData.adcR>750)
+  262   1      //         &&(CyberData.adcR<1650)
+  263   1      //         &&(CyberData.adcL<350)))
+  264   1      //    &&CyberData.adcM <1420)
+  265   1      //    {
+  266   1      //      Beep_Set_Time(150);
+  267   1      //      MainStatus= wandao;
+  268   1      //      last_lenth = EncoderData.rightLength;
+  269   1      //      CyberData.roadType = wandao_IN;
+  270   1      //      if(CyberData.adcLM < CyberData.adcRM)//左
+  271   1      //      wandao_flag =-1;
+  272   1      //      else
+  273   1      //        wandao_flag=1;
+  274   1      //    }
+  275   1        
+  276   1      /************************出库******************************/
+  277   1          
+  278   1          if(ku==0)
+  279   1              {
+  280   2                  youku=0;
+  281   2                  zuoku=1;
+  282   2              }
+  283   1              if(ku==1)
+  284   1              {
+  285   2                  youku=1;
+  286   2                  zuoku=0;
+  287   2              }
+  288   1        if(chuku_flag == 1)
+  289   1        {
+  290   2          MainStatus= chuku;
+  291   2          CyberData.roadType = CHUKU_BEGIN ;
+  292   2        }
+  293   1        /************************入库******************************/
+  294   1          if((tube_1==0||tube_2==0) && g==1)
+  295   1        {ruku_flag++;
+  296   2          huandaovar.huandao_flag=1;
+  297   2        EncoderData.rightLength=0;
+  298   2          //usetime=time_clk;
+  299   2        g=0;
+  300   2        }
+  301   1            if(ruku_flag==1&&EncoderData.rightLength>=2.5&&ku==0)//左库
+  302   1        {
+  303   2          MainStatus= ruku;
+  304   2        }
+  305   1          if(ruku_flag==2&&EncoderData.rightLength>=1.8&&ku==1)//右库
+  306   1        {
+  307   2          MainStatus= ruku;
+  308   2        }
+  309   1        /************************环岛状态******************************/
+  310   1      //  //  if((chuku_flag!=1) &&(key_huandao==1) && (huandao_in_flag == 0) && (CyberData.adcM<3000) && ((Cyber
+             -Data.adcL >2000) || (CyberData.adcR >2000)) && _abs(CyberData.adcRM-CyberData.adcLM)>=800)//左环
+  311   1      //  
+  312   1      //  if((chuku_flag!=1) &&(key_huandao==1) 
+  313   1      //    && (huandaovar.huandao_flag!=1)
+  314   1      //    && (CyberData.adcM2>2000) 
+  315   1      //    && ((CyberData.adcL >500) || (CyberData.adcR >350)) 
+  316   1      //    && (((CyberData.adcRM>1900)&&(CyberData.adcLM>=1200)) || ((CyberData.adcLM>=1900)&&(CyberData.adcRM>
+             -=1100)))
+  317   1      //    )//左环   
+  318   1      //    {
+  319   1      //      EncoderData.rightLength = 0;
+C251 COMPILER V5.60.0,  time_set                                                           12/07/22  16:41:01  PAGE 6   
+
+  320   1      //      Beep_Set_Time(150);
+  321   1      //      if((CyberData.adcR-CyberData.adcL)>=0)
+  322   1      //      huandao_in_flag = -1;//右环
+  323   1      //      else
+  324   1      //      huandao_in_flag= 1;//左环
+  325   1      //    }
+  326   1      //  
+  327   1      //  
+  328   1      //    //if((huandao_in_flag == 1 || huandao_in_flag==-1)&& EncoderData.rightLength>=4.60 &&huandaovar.huand
+             -ao_flag != 1 &&CyberData.adcM>=1750 && (CyberData.adcL>3200 || CyberData.adcR>3200 )&& (CyberData.adcLM >3400 || CyberDa
+             -ta.adcRM >3400))
+  329   1      //    if((huandao_in_flag == 1 || huandao_in_flag==-1) 
+  330   1      //      && EncoderData.rightLength>=3.60 
+  331   1      //      && (_abs(CyberData.adcLM-CyberData.adcRM)<400)
+  332   1      //      )
+  333   1      //    {
+  334   1      //      huandaovar.huandao_flag=1;
+  335   1      //      Beep_Set_Time(150);
+  336   1      //      MainStatus= huandao;
+  337   1      //      EncoderData.leftLength  = 0;
+  338   1      //    EncoderData.rightLength = 0;
+  339   1      //     CyberData.roadType=HUANDAO_IN;
+  340   1      //    }//环岛
+  341   1          huandao_judge();
+  342   1      
+  343   1      
+  344   1      /********************直角弯***************************/ 
+  345   1      
+  346   1      if(EncoderData.leftLength-last_lenthL>3&&zhijiaowan!=1 && _abs(ADC[0]-ADC[4])>25 && ((ADC[0]>ADC[4] && AD
+             -C[5]>ADC[7]+10)||(ADC[0]<ADC[4] && ADC[5]<ADC[7]-10 )))
+  347   1      {
+  348   2        zhijiaowan = 1;
+  349   2        last_lenthL = EncoderData.leftLength;
+  350   2      }
+  351   1      if(zhijiaowan == 1) //左弯：3.45左轮 4.3右轮 右弯：4.2左轮 3.3右轮
+  352   1      {
+  353   2        if(EncoderData.leftLength-last_lenthL>3.4) 
+  354   2        {zhijiaowan = 0;
+  355   3        last_lenthL=EncoderData.leftLength;
+  356   3        }
+  357   2      }
+  358   1      /********************三叉***************************/ 
+  359   1          //&& (CyberData.adcL<2000)&&(CyberData.adcR<2000)
+  360   1          if(
+  361   1      //      (chuku_flag!=1) 
+  362   1      //      &&(key_sancha==1) 
+  363   1      //      &&(EncoderData.leftLength>10)
+  364   1      //      &&(EncoderData.rightLength> 0.1) 
+  365   1        //    (SanchaVar.sancha_flag== 0) 
+  366   1      //      (key_sancha==1)
+  367   1      //    &&(zhijiaowan !=1)
+  368   1      ////      &&(EncoderData.rightLength>18)
+  369   1      //      &&( ADC[1]> ADC[0])&&(ADC[1]>= (ADC[2]-5))
+  370   1      //      &&(ADC[3]> (ADC[2]-5)) 
+  371   1      //      &&/*(ADC[3]>= ADC[4]-5)*/ (ADC[3]>= ADC[4]-10)
+  372   1      //      &&(((ADC[0]<35)&&(ADC[0]>0)&&(ADC[4]>=12)&&(ADC[4]<=71) &&(ADC[3]>15) 
+  373   1      //       &&(ADC[3]<=63)&&(ADC[1]<40)&&(ADC[1]>10))  
+  374   1      //      ||((ADC[0]<65)&&(ADC[0]>=10)&&(ADC[4]>=0)&&(ADC[4]<40) )
+  375   1      //      &&(ADC[1]>15) &&(ADC[1]<60)&&(ADC[3]<40)&&(ADC[3]>10))  
+  376   1      //      &&(ADC[2]<35)
+  377   1      //      &&(ADC[2]>=12)
+  378   1      //      &&(dianganqiangdu<200)/*&&  (dianganqiangdu>50) */
+  379   1      //      &&_abs(wrong4)<30
+  380   1      //      &&_abs(ADC[5]-ADC[7])<27
+  381   1      //      &&ADC[6]>=45
+  382   1               SANCHA_CONDITION_L_1 
+C251 COMPILER V5.60.0,  time_set                                                           12/07/22  16:41:01  PAGE 7   
+
+  383   1             &&SANCHA_CONDITION_L_2
+  384   1             &&SANCHA_CONDITION_L_3
+  385   1             &&SANCHA_CONDITION_L_4
+  386   1             &&SANCHA_CONDITION_L_5
+  387   1             &&SANCHA_CONDITION_L_6
+  388   1             &&SANCHA_CONDITION_L_7
+  389   1             &&SANCHA_CONDITION_L_8
+  390   1            )
+  391   1          { if(SanchaVar.quantity <0)
+  392   2            SanchaVar.quantity =1;
+  393   2            Beep_Set_Time(150);
+  394   2            MainStatus= sancha;
+  395   2            SanchaVar.sancha_flag=-1;//-1为右
+  396   2          EncoderData.rightLength=0;
+  397   2            CyberData.roadType = SANCHA_IN ;
+  398   2            if(SanchaVar.quantity==0)//过
+  399   2            SanchaVar.sancha_flag=1;
+  400   2          }
+  401   1          
+  402   1          
+  403   1          /********************坡道***************************/ 
+  404   1      if(y_angle<-7)
+  405   1          {
+  406   2            MainStatus= podao;
+  407   2        EncoderData.rightLength=0;
+  408   2          }
+  409   1      }
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =      1309     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =    ------     ------
+  xdata-const size     =    ------     ------
+  edata size           =        44     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =        69     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

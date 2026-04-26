@@ -1,0 +1,108 @@
+C251 COMPILER V5.60.0,  KalmanFilter                                                       11/07/22  06:11:44  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE KalmanFilter
+OBJECT MODULE PLACED IN .\Out_File\KalmanFilter.obj
+COMPILER INVOKED BY: D:\Software\keil\Keil_v5\C251\BIN\C251.EXE ..\CODE\KalmanFilter.c XSMALL INTR2 WARNINGLEVEL(3) BROW
+                    -SE INCDIR(..\..\Libraries\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\seekfree_peripheral;..\CODE;..\US
+                    -ER\inc;..\USER\src) DEBUG PRINT(.\Out_File\KalmanFilter.lst) TABS(2) OBJECT(.\Out_File\KalmanFilter.obj) 
+
+stmt  level    source
+
+    1          #include "KalmanFilter.h"
+    2          #include "headfile.h"
+    3          #include "SEEKFREE_MPU6050.h"
+    4          //KalmanInfo kalmanInfo;
+    5          double predictValue;
+    6          double preValue;
+    7          /**
+    8          * @brief Init_KalmanInfo   ³õÊ¼»¯ÂË²¨Æ÷µÄ³õÊ¼Öµ
+    9          * @param info  ÂË²¨Æ÷Ö¸Õë
+   10          * @param Q Ô¤²âÔëÉù·½²î ÓÉÏµÍ³Íâ²¿²â¶¨¸ø¶¨
+   11          * @param R ²âÁ¿ÔëÉù·½²î ÓÉÏµÍ³Íâ²¿²â¶¨¸ø¶¨
+   12          */
+   13          
+   14          KalmanInfo kalmanInfo = {1,1,10,0.001,0.001,0};
+   15          //{
+   16          //  .A = 1,
+   17          //  .H = 1,
+   18          //  .P = 10,
+   19          //  .Q = 0.001,
+   20          //  .R = 0.001,
+   21          //  .filterValue = 0,
+   22          //};
+   23          
+   24          ACCFliterInfo ACCFliter ={0,0,0,{0},{0},{0}};
+   25          //{
+   26          //  .temp1 = 0,
+   27          //  .temp2 = 0,
+   28          //  .temp3 = 0,
+   29          //};
+   30          
+   31          double KalmanFilter(KalmanInfo* kalmanInfo, double lastMeasurement)
+   32          {
+   33   1        //Ô¤²âÏÂÒ»Ê±¿ÌµÄÖµ
+   34   1         predictValue = kalmanInfo->A* kalmanInfo->filterValue;   //xµÄÏÈÑé¹À¼ÆÓÉÉÏÒ»¸öÊ±¼äµãµÄºóÑé¹À¼ÆÖµºÍÊäÈëÐ
+             -ÅÏ¢¸ø³ö£¬´Ë´¦ÐèÒª¸ù¾Ý»ùÕ¾¸ß¶È×öÒ»¸öÐÞ¸Ä
+   35   1        
+   36   1        //ÇóÐ­·½²î
+   37   1        kalmanInfo->P = kalmanInfo->A*kalmanInfo->A*kalmanInfo->P + kalmanInfo->Q;  //¼ÆËãÏÈÑé¾ù·½²î p(n|n-1)=A^
+             -2*p(n-1|n-1)+q
+   38   1         preValue = kalmanInfo->filterValue;  //¼ÇÂ¼ÉÏ´ÎÊµ¼Ê×ø±êµÄÖµ
+   39   1       
+   40   1        //¼ÆËãkalmanÔöÒæ
+   41   1        kalmanInfo->kalmanGain = kalmanInfo->P*kalmanInfo->H / (kalmanInfo->P*kalmanInfo->H*kalmanInfo->H + kalm
+             -anInfo->R);  //Kg(k)= P(k|k-1) H¡¯ / (H P(k|k-1) H¡¯ + R)
+   42   1        //ÐÞÕý½á¹û£¬¼´¼ÆËãÂË²¨Öµ
+   43   1        kalmanInfo->filterValue = predictValue + (lastMeasurement - predictValue)*kalmanInfo->kalmanGain;  //ÀûÓ
+             -Ã²ÐÓàµÄÐÅÏ¢¸ÄÉÆ¶Ôx(t)µÄ¹À¼Æ£¬¸ø³öºóÑé¹À¼Æ£¬Õâ¸öÖµÒ²¾ÍÊÇÊä³ö  X(k|k)= X(k|k-1)+Kg(k) (Z(k)-H X(k|k-1))
+   44   1        //¸üÐÂºóÑé¹À¼Æ
+   45   1        kalmanInfo->P = (1 - kalmanInfo->kalmanGain*kalmanInfo->H)*kalmanInfo->P;//¼ÆËãºóÑé¾ù·½²î  P[n|n]=(1-K[n
+             -]*H)*P[n|n-1]
+   46   1       
+   47   1        return  kalmanInfo->filterValue;
+   48   1      }
+   49          
+   50          void Data_filter_ACC(ACCFliterInfo *acc1)
+   51          {
+   52   1        int16 i;
+C251 COMPILER V5.60.0,  KalmanFilter                                                       11/07/22  06:11:44  PAGE 2   
+
+   53   1        
+   54   1        acc1->ACC_Fliter_X[0] = acc2.x;
+*** ERROR C67 IN LINE 54 OF ..\CODE\KalmanFilter.c: 'acc2': undefined identifier
+   55   1        acc1->ACC_Fliter_Y[0] = acc2.y;
+*** ERROR C67 IN LINE 55 OF ..\CODE\KalmanFilter.c: 'acc2': undefined identifier
+   56   1        acc1->ACC_Fliter_Z[0] = acc2.z;
+*** ERROR C67 IN LINE 56 OF ..\CODE\KalmanFilter.c: 'acc2': undefined identifier
+   57   1        for(i =0; i < ACC_Filter_NUM; i++)
+   58   1          {
+   59   2          acc1->temp1 += acc1->ACC_Fliter_X[i];
+   60   2          acc1->temp2 += acc1->ACC_Fliter_Y[i];
+   61   2          acc1->temp3 += acc1->ACC_Fliter_Z[i];
+   62   2        }
+   63   1        accRaw.x = (float)acc1->temp1 / (float)ACC_Filter_NUM;
+*** ERROR C67 IN LINE 63 OF ..\CODE\KalmanFilter.c: 'accRaw': undefined identifier
+   64   1        accRaw.y = (float)acc1->temp2 / (float)ACC_Filter_NUM;
+*** ERROR C67 IN LINE 64 OF ..\CODE\KalmanFilter.c: 'accRaw': undefined identifier
+   65   1        accRaw.z = (float)acc1->temp3 / (float)ACC_Filter_NUM;
+*** ERROR C67 IN LINE 65 OF ..\CODE\KalmanFilter.c: 'accRaw': undefined identifier
+   66   1        for(i = 0;i < ACC_Filter_NUM - 1; i++)
+   67   1        {
+   68   2          acc1->ACC_Fliter_X[ACC_Filter_NUM-1-i] = acc1->ACC_Fliter_X[ACC_Filter_NUM-2-i];
+   69   2          acc1->ACC_Fliter_Y[ACC_Filter_NUM-1-i] = acc1->ACC_Fliter_Y[ACC_Filter_NUM-2-i];
+   70   2          acc1->ACC_Fliter_Z[ACC_Filter_NUM-1-i] = acc1->ACC_Fliter_Z[ACC_Filter_NUM-2-i];
+   71   2        }
+   72   1      }
+   73          //******Kalman??******//
+   74          //-------------------------------------------------------
+   75          static  float Q_angle=0.001, Q_gyro=0.001, R_angle=10, dt=0.006;
+   76            //Q??,??????
+   77          static float Pk[2][2] = { {1, 0}, {0, 1 }};
+   78            
+   79          static float Pdot[4] ={0,0,0,0};
+   80          
+   81          static float q_bias=0, angle_err, PCt_0, PCt_1, E, K_0, K_1, t_0, t_1;
+   82          //-------------------------------------------------------
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  6 ERROR(S)

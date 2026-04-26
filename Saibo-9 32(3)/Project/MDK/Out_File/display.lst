@@ -1,0 +1,493 @@
+C251 COMPILER V5.60.0,  display                                                            12/07/22  16:41:08  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE display
+OBJECT MODULE PLACED IN .\Out_File\display.obj
+COMPILER INVOKED BY: D:\Software\keil\Keil_v5\C251\BIN\C251.EXE display.c XSMALL INTR2 WARNINGLEVEL(3) BROWSE INCDIR(..\
+                    -..\Libraries\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\seekfree_peripheral;..\CODE;..\USER\inc;..\USE
+                    -R\src) DEBUG PRINT(.\Out_File\display.lst) TABS(2) OBJECT(.\Out_File\display.obj) 
+
+stmt  level    source
+
+    1          #include "display.h"
+    2          #include "headfile.h"
+    3          
+    4          extern PosiPidNode mpid;
+    5          extern PosiPidNode epid;
+    6          extern InrcPidNode slpid;
+    7          extern InrcPidNode srpid;
+    8          extern  float motospeed;
+    9          extern int decision;
+   10          
+   11          extern float kp_w; 
+   12          //extern int AD_G_Left,AD_G_LeftM,AD_G_Middle,AD_G_RightM,AD_G_Right;
+   13          struct DataShowFunctionNode DataShowFunction ;
+   14          extern MainStatusNode MainStatus;
+   15          
+   16          struct DataShowFunctionNode DataShowFunction =
+   17          {
+   18            PAGE1,
+   19            S_PAGE1,
+   20            LINE0,
+   21          };
+   22          
+   23          void PageSelect(void)
+   24          {
+   25   1        SwitchMessage.SwitchValue = SwitchScan(); //»ñÈ¡²¦Âë¿ª¹ØÖµ
+   26   1        if (SwitchMessage.LastSwitch != SwitchMessage.SwitchValue)
+   27   1        lcd_clear(BLACK); //Èç¹ûºÍÉÏÒ»¸ö²»Ò»Ñù£¬¼´Switch¸ü»»£¬ÔòÇåÆÁÒ»´Î
+   28   1        SwitchMessage.LastSwitch = SwitchMessage.SwitchValue;
+   29   1        KeyMessage.KeyValue = KeyScan();
+   30   1        switch (SwitchMessage.SwitchValue)
+   31   1        {
+   32   2        case SWITCH_NULL: //µ±ÎÞswitch´ò¿ªÊ±
+   33   2        {
+   34   3          switch (KeyMessage.KeyValue)
+   35   3          {
+   36   4          case KEY_START:
+   37   4          {
+   38   5            DataShowFunction.PageStatus += 1;
+   39   5            if (DataShowFunction.PageStatus > LAST_PAGE)
+   40   5              DataShowFunction.PageStatus = FIRST_PAGE;
+   41   5            lcd_clear(BLACK);
+   42   5          }
+   43   4          break;
+   44   4      //    case KEY_MENU:
+   45   4      //    {
+   46   4      //      DataShowFunction.PageStatus -= 1;
+   47   4      //      if (DataShowFunction.PageStatus < FIRST_PAGE)
+   48   4      //        DataShowFunction.PageStatus = LAST_PAGE;
+   49   4      ////      lcd_clear_simspi(WHITE);
+   50   4      //      lcd_clear(BLACK);
+   51   4      ////      OLED_Cls();
+   52   4      //    }
+   53   4      //    break;
+   54   4          case KEY_DIRECTION_UP:
+   55   4          {
+   56   5            DataShowFunction.LineStatus += 1;
+   57   5            if (DataShowFunction.LineStatus > LAST_LINE)
+C251 COMPILER V5.60.0,  display                                                            12/07/22  16:41:08  PAGE 2   
+
+   58   5              DataShowFunction.LineStatus = FIRST_LINE;
+   59   5            lcd_clear(BLACK);
+   60   5          }
+   61   4          break;
+   62   4          case KEY_DIRECTION_DOWN:
+   63   4          {
+   64   5            DataShowFunction.LineStatus -= 1;
+   65   5            if (DataShowFunction.LineStatus < FIRST_LINE)
+   66   5              DataShowFunction.LineStatus = LAST_LINE;
+   67   5            lcd_clear(BLACK);
+   68   5          }
+   69   4          break;
+   70   4          }
+   71   3        }
+   72   2        break;
+   73   2      //  case SWITCH1_ON: //switch´ò¿ªÊ±
+   74   2      //  {
+   75   2      //    switch (KeyMessage.KeyValue)
+   76   2      //    {
+   77   2      //    case KEY_START:
+   78   2      //    {
+   79   2      //      DataShowFunction.SPageStatus += 1;
+   80   2      //      if (DataShowFunction.SPageStatus > LAST_SPAGE)
+   81   2      //        DataShowFunction.SPageStatus = FIRST_SAGE;
+   82   2      //      OLED_Cls();
+   83   2      //    }
+   84   2      //    break;
+   85   2      //    case KEY_MENU:
+   86   2      //    {
+   87   2      //      DataShowFunction.SPageStatus -= 1;
+   88   2      //      if (DataShowFunction.SPageStatus < FIRST_SAGE)
+   89   2      //        DataShowFunction.SPageStatus = LAST_SPAGE;
+   90   2      //      OLED_Cls();
+   91   2      //    }
+   92   2      //    break;
+   93   2      //    }
+   94   2      //  }
+   95   2      //  break;
+   96   2        default:break;
+   97   2        }
+   98   1      }
+   99          
+  100          
+  101          
+  102          void ChangeParameter(int page, int choose)
+  103          {
+  104   1        switch (SwitchMessage.SwitchValue)
+  105   1        {        
+  106   2        case SWITCH_NULL:
+  107   2          switch (page)
+  108   2          {
+  109   3          case 1://page1
+  110   3           {
+  111   4            switch (choose)
+  112   4            {
+  113   5            case 1:
+  114   5              break;
+  115   5            case 2:
+  116   5              break;
+  117   5            case 3:
+  118   5              break;
+  119   5            case 4:
+  120   5      //        DebugI(&ccdam.Threshold,1);
+  121   5              break;
+  122   5            case 5:
+  123   5              break;
+C251 COMPILER V5.60.0,  display                                                            12/07/22  16:41:08  PAGE 3   
+
+  124   5            case 6:
+  125   5              DebugF(&chuku_flag,1);
+  126   5              break;
+  127   5            case 7:
+  128   5              DebugI(&ku,1);
+  129   5              break;
+  130   5            case 8:
+  131   5              break;
+  132   5            }
+  133   4           }
+  134   3          break;
+  135   3          case 2://page2
+  136   3           {
+  137   4            switch (choose)
+  138   4            {
+  139   5            case 1:
+  140   5              DebugF(&KP, 0.05);
+  141   5              break;
+  142   5            case 2:
+  143   5              DebugF(&KD, 1);
+  144   5              break;
+  145   5            case 3:
+  146   5              DebugF(&KI, 0.01);
+  147   5              break;
+  148   5            case 4:
+  149   5              DebugF(&mpid.kp, 0.05);
+  150   5              break;
+  151   5            case 5:
+  152   5              DebugF(&mpid.kd, 5);
+  153   5              break;     
+  154   5            case 6:
+  155   5              break;
+  156   5            case 7:
+  157   5              break;
+  158   5            case 8:
+  159   5              break;  
+  160   5            }
+  161   4           }
+  162   3            break;
+  163   3          case 3://page3
+  164   3           {
+  165   4            switch (choose)
+  166   4            {
+  167   5            case 1:
+  168   5      //        DebugF(&srpid.kp,10);
+  169   5      //        DebugF(&slpid.kp,10);
+  170   5              break;
+  171   5            case 2:
+  172   5      //        DebugF(&srpid.ki,5);
+  173   5      //        DebugF(&slpid.ki,5);
+  174   5              break;
+  175   5            case 3:
+  176   5      //        DebugF(&srpid.kd,5);
+  177   5      //        DebugF(&slpid.kd,5);
+  178   5              break;
+  179   5            case 4:
+  180   5              break;
+  181   5            case 5:
+  182   5              break;
+  183   5            case 6:
+  184   5              DebugF(&motospeed,5);
+  185   5              break;
+  186   5            case 7:
+  187   5              break;
+  188   5            
+  189   5            }
+C251 COMPILER V5.60.0,  display                                                            12/07/22  16:41:08  PAGE 4   
+
+  190   4           }
+  191   3          break;
+  192   3          case 4://page4
+  193   3           {
+  194   4            switch (choose)
+  195   4            {
+  196   5            case 1:
+  197   5      //        DebugI(&MotorPwmInfo.duty_target, 10);
+  198   5          break;
+  199   5            }
+  200   4           }
+  201   3          break;
+  202   3           
+  203   3           case 7://page7
+  204   3           {
+  205   4            switch (choose)
+  206   4            {
+  207   5            case 1:
+  208   5              DebugI(&huandaovar.huandao_flag, 1);
+  209   5          break;
+  210   5              case 8:
+  211   5              DebugI(&decision,1);
+  212   5          break;
+  213   5            }
+  214   4           }
+  215   3           break;
+  216   3           
+  217   3            case 8://page5
+  218   3           {
+  219   4            switch (choose)
+  220   4            {
+  221   5            case 1:
+  222   5              DebugF(&motospeed,5);
+  223   5              break;
+  224   5            case 4:
+  225   5              DebugF(&srpid.ki,5);
+  226   5              DebugF(&slpid.ki,5);
+  227   5              break;
+  228   5            case 5:
+  229   5              DebugF(&srpid.kp,5);
+  230   5              DebugF(&slpid.kp,5);
+  231   5              break;
+  232   5            case 6:
+  233   5              DebugF(&srpid.kd,10);
+  234   5              DebugF(&slpid.kd,10);
+  235   5              break;
+  236   5            }
+  237   4           }
+  238   3          break;
+  239   3        }
+  240   2      }
+  241   1      }
+  242          
+  243          void lcdCar(void)
+  244          {
+  245   1        switch (SwitchMessage.SwitchValue)
+  246   1        {
+  247   2          case SWITCH_NULL:
+  248   2           {
+  249   3            switch (DataShowFunction.PageStatus)
+  250   3             {
+  251   4              case PAGE1: 
+  252   4              {
+  253   5                    lcd_showstr(PAGE_NUM_X-20,7, "P1");
+  254   5                 lcd_showstr(0,0,"adc1");       lcd_showuint16(8*8,0,DataShow.left1);
+  255   5                 lcd_showstr(0,1,"adc2");       lcd_showuint16(8*8,1,DataShow.LM1);
+C251 COMPILER V5.60.0,  display                                                            12/07/22  16:41:08  PAGE 5   
+
+  256   5                 lcd_showstr(0,2,"adc3");       lcd_showuint16(8*8,2,DataShow.middle1);
+  257   5                 lcd_showstr(0,3,"adc4");       lcd_showuint16(8*8,3,DataShow.RM1);
+  258   5                 lcd_showstr(0,4,"adc5");       lcd_showuint16(8*8,4,DataShow.Right1);
+  259   5                
+  260   5                 lcd_showstr(0,5,"chuku_flag");       lcd_showuint16(8*8,5,chuku_flag);
+  261   5                 lcd_showstr(0,6,"ku");     lcd_showint32(8*8,6,ku,5);
+  262   5                  lcd_showstr(0,7,"ruku_flag");       lcd_showuint16(8*8,7,ruku_flag);
+  263   5      //           lcd_showstr(0,6,"ADCL2");       lcd_showuint16(8*8,6,DataShow.left2);
+  264   5      //           lcd_showstr(0,7,"ADCM2");       lcd_showuint16(8*8,7,DataShow.middle2);
+  265   5      //           lcd_showstr(0,8,"ADCR2");       lcd_showuint16(8*8,8,DataShow.right2);
+  266   5              
+  267   5                     lcd_showstr(PAGE_NUM_X-20,DataShowFunction.LineStatus - 1 , "<-");
+  268   5              }break;
+  269   4              case PAGE2: 
+  270   4              {
+  271   5                     lcd_showstr(PAGE_NUM_X-20,7 , "P2");
+  272   5                 lcd_showstr(0,0,"kp");       lcd_showfloat (7*8,0,KP,4,2);
+  273   5                 lcd_showstr(0,1,"kd");        lcd_showfloat(7*8,1,KD,4,2);   
+  274   5                 lcd_showstr(0,2,"ki");        lcd_showfloat(7*8,2,KI,4,2);   
+  275   5                 
+  276   5                 lcd_showstr(0,3,"kmp");        lcd_showfloat(7*8,3,mpid.kp,4,2);
+  277   5                 lcd_showstr(0,4,"kmd");        lcd_showfloat(7*8,4,mpid.kd,4,2);   
+  278   5      
+  279   5                 lcd_showstr(0,5,"curr4");       lcd_showfloat(8*8,5,wrong4,4,2);
+  280   5                 lcd_showstr(0,6,"error1");        lcd_showfloat(8*8,6,error1,4,2);       
+  281   5                 lcd_showstr(0,7,"zhijiao");       lcd_showuint16(7*8,7,zhijiaowan);          
+  282   5                lcd_showstr(PAGE_NUM_X-10,DataShowFunction.LineStatus - 1 , "<-");
+  283   5              }break;
+  284   4              case PAGE3: 
+  285   4              {
+  286   5                     lcd_showstr(PAGE_NUM_X-20,7 , "P2");
+  287   5      //           lcd_showstr(0,0,"error1");        lcd_showfloat(8*8,0,error1,4,2); 
+  288   5      //           lcd_showstr(0,1,"error2");        lcd_showfloat(8*8,1,error2,4,2);     
+  289   5                 lcd_showstr(0,0,"Now_VL");        lcd_showfloat(7*8,0,Now_V.left,4,2);
+  290   5                 lcd_showstr(0,1,"Now_VR");        lcd_showfloat(7*8,1,Now_V.right,4,2);
+  291   5                 lcd_showstr(0,2,"Exp.l");         lcd_showfloat(7*8,2,Exp_V.left,4,2);
+  292   5                 lcd_showstr(0,3,"Exp.r");    lcd_showfloat(7*8,3,Exp_V.right,4,2);
+  293   5                 lcd_showstr(0,4,"motor");     lcd_showint32(7*8,4,moto,5);
+  294   5                 lcd_showstr(0,5,"motor");     lcd_showint32(7*8,5,motospeed,5);
+  295   5      
+  296   5                 lcd_showstr(0,6,"len.r");     lcd_showfloat(7*8,6,EncoderData.rightLength,4,2);
+  297   5                lcd_showstr(0,7,"len.l");     lcd_showfloat(7*8,7,EncoderData.leftLength,4,2);
+  298   5                
+  299   5                 lcd_showstr(PAGE_NUM_X-20,DataShowFunction.LineStatus - 1 , "<-");
+  300   5              }break;
+  301   4              case PAGE4: 
+  302   4              {
+  303   5                     lcd_showstr(PAGE_NUM_X-20,7 , "P4");
+  304   5                 lcd_showstr(0,0,"ADC1");       lcd_showuint16(7*8,0,ADC[0]);
+  305   5                 lcd_showstr(0,1,"ADC5");       lcd_showuint16(7*8,1,ADC[4]);
+  306   5                 lcd_showstr(0,2,"ADC3");       lcd_showuint16(7*8,2,ADC[2]);
+  307   5                 lcd_showstr(0,3,"ADC2");       lcd_showuint16(7*8,3,ADC[1]);
+  308   5                 lcd_showstr(0,4,"ADC4");       lcd_showuint16(7*8,4,ADC[3]);
+  309   5                 lcd_showstr(0,5,"sancha");       lcd_showuint16(8*8,5,key_sancha);
+  310   5                 lcd_showstr(0,6,"ad_sum");       lcd_showuint16(7*8,6,dianganqiangdu);
+  311   5                 lcd_showstr(0,7,"ROAD");     lcd_showint32(7*8,7,MainStatus,5);
+  312   5                     lcd_showstr(PAGE_NUM_X-20,DataShowFunction.LineStatus - 1 , "<-");
+  313   5              }break;
+  314   4              case PAGE5: 
+  315   4              {
+  316   5                
+  317   5                lcd_showstr_simspi(PAGE_NUM_X-20,7 , "P5");
+  318   5                 lcd_showstr(0,0,"ADCL2");       lcd_showuint16(8*8,0,DataShow.left2);
+  319   5                 lcd_showstr(0,1,"ADCM2");       lcd_showuint16(8*8,1,DataShow.middle2);
+  320   5                 lcd_showstr(0,2,"ADCR2");       lcd_showuint16(8*8,2,DataShow.right2);
+  321   5                 
+C251 COMPILER V5.60.0,  display                                                            12/07/22  16:41:08  PAGE 6   
+
+  322   5                 lcd_showstr(0,3,"curr1");       lcd_showfloat(8*8,3,wrong1,4,2);
+  323   5                 lcd_showstr(0,4,"curr4");       lcd_showfloat(8*8,4,wrong4,4,2);
+  324   5                 lcd_showstr(0,5,"error1");        lcd_showfloat(8*8,5,error1,4,2); 
+  325   5                
+  326   5                     lcd_showstr(PAGE_NUM_X-20,DataShowFunction.LineStatus - 1 , "<-");
+  327   5              }break;
+  328   4              
+  329   4              case PAGE6: 
+  330   4              {
+  331   5                
+  332   5                lcd_showstr_simspi(PAGE_NUM_X-20,7 , "P6");
+  333   5      
+  334   5      //           lcd_showstr(0,0,"roll");       lcd_showfloat(7*8,0,roll.angle,4,2);
+  335   5      //           lcd_showstr(0,1,"pitch");       lcd_showfloat(7*8,1,pitch.angle,4,2);
+  336   5                 lcd_showstr(0,2,"yaw");       lcd_showfloat(7*8,2,y_angle,4,2);
+  337   5      
+  338   5                 lcd_showstr(0,5,"ADC7");       lcd_showuint16(7*8,5,ADC[6]);
+  339   5                 lcd_showstr(0,3,"ADC6");       lcd_showuint16(7*8,3,ADC[5]);
+  340   5                 lcd_showstr(0,4,"ADC8");       lcd_showuint16(7*8,4,ADC[7]);
+  341   5                 lcd_showstr(0,6,"curr1");       lcd_showfloat(8*8,6,wrong1,4,2);
+  342   5                 lcd_showstr(0,7,"error1");        lcd_showfloat(8*8,7,error1,4,2); 
+  343   5                     lcd_showstr(PAGE_NUM_X-20,DataShowFunction.LineStatus - 1 , "<-");
+  344   5              }break;
+  345   4              
+  346   4              case PAGE7: 
+  347   4              {
+  348   5                
+  349   5                lcd_showstr_simspi(PAGE_NUM_X-20,7 , "P7");
+  350   5      //           lcd_showstr(0,0,"ADC0 ");       lcd_showuint16(7*8,0,AD_max[0]);
+  351   5      //           lcd_showstr(0,1,"ADC1 ");       lcd_showuint16(7*8,1,AD_max[1]);
+  352   5      //           lcd_showstr(0,2,"ADC2");       lcd_showuint16(7*8,2,AD_max[2]);
+  353   5      //           lcd_showstr(0,3,"ADC3");       lcd_showuint16(7*8,3,AD_max[3]);
+  354   5      //           lcd_showstr(0,4,"ADC4");       lcd_showuint16(7*8,4,AD_max[4]);
+  355   5      //           lcd_showstr(0,5,"ADC5");       lcd_showuint16(7*8,5,AD_max[5]);
+  356   5      //          
+  357   5      //           lcd_showstr(0,6,"ADC6");       lcd_showuint16(7*8,6,AD_max[6]);
+  358   5      //           lcd_showstr(0,7,"ADC7");       lcd_showuint16(7*8,7,AD_max[7]);
+  359   5                
+  360   5                 lcd_showstr(0,0,"Flag1");       lcd_showuint16(8*8,0,yuanhuan_Flag1);
+  361   5                 lcd_showstr(0,1,"Flag2");       lcd_showuint16(8*8,1,yuanhuan_Flag2);
+  362   5                 lcd_showstr(0,2,"Flag3");       lcd_showuint16(8*8,2,yuanhuan_Flag3);
+  363   5                 lcd_showstr(0,3,"Flag4");       lcd_showuint16(8*8,3,yuanhuan_Flag4);
+  364   5                 lcd_showstr(0,4,"zuohuan");     lcd_showuint16(8*8,4,zuohuan);
+  365   5                 lcd_showstr(0,5,"youhuan");     lcd_showuint16(8*8,5,youhuan);
+  366   5                 lcd_showstr(0,6,"key_huandao");     lcd_showuint16(10*8,6,huandaovar.huandao_flag);
+  367   5                 lcd_showstr(0,7,"decision");     lcd_showuint16(10*8,7,decision);
+  368   5                     lcd_showstr(PAGE_NUM_X-20,DataShowFunction.LineStatus - 1 , "<-");
+  369   5              }break;
+  370   4              
+  371   4              case PAGE8: 
+  372   4              {
+  373   5                
+  374   5                lcd_showstr_simspi(PAGE_NUM_X-20,7 , "P8");
+  375   5      
+  376   5                lcd_showstr(0,0,"zhijiao");       lcd_showuint16(7*8,0,zhijiaowan);   
+  377   5                lcd_showstr(0,1,"len.l");     lcd_showfloat(7*8,1,EncoderData.leftLength,4,2);
+  378   5                lcd_showstr(0,2,"las.l");     lcd_showfloat(7*8,2,last_lenthL,4,2);
+  379   5      
+  380   5      
+  381   5      //           lcd_showstr(0,0,"moto");    lcd_showfloat(8*8,0,motospeed,4,2);
+  382   5      //           lcd_showstr(0,1,"Now_VL");    lcd_showfloat(8*8,1,Now_V.left,4,2);
+  383   5      //           lcd_showstr(0,2,"Now_VR");    lcd_showfloat(8*8,2,Now_V.right,4,2);
+  384   5      //           lcd_showstr(0,3,"ki");    lcd_showfloat(8*8,3,slpid.ki,4,2);
+  385   5      //           lcd_showstr(0,4,"kp");    lcd_showfloat(8*8,4,slpid.kp,4,2);
+  386   5      //           lcd_showstr(0,5,"kd");    lcd_showfloat(8*8,5,slpid.kd,4,2);
+  387   5      //           lcd_showstr(0,6,"pwm1");      lcd_showint32(7*8,6,MotorPwm.duty_motor1,5);
+C251 COMPILER V5.60.0,  display                                                            12/07/22  16:41:08  PAGE 7   
+
+  388   5      //           lcd_showstr(0,7,"pwm2");      lcd_showint32(7*8,7,MotorPwm.duty_motor2,5);
+  389   5      //           lcd_showstr(0,1,"Flag2");       lcd_showuint16(8*8,1,yuanhuan_Flag2);
+  390   5      //           lcd_showstr(0,2,"Flag3");       lcd_showuint16(8*8,2,yuanhuan_Flag3);
+  391   5      //           lcd_showstr(0,3,"Flag4");       lcd_showuint16(8*8,3,yuanhuan_Flag4);
+  392   5      //           lcd_showstr(0,4,"zuohuan");     lcd_showuint16(8*8,4,zuohuan);
+  393   5      //           lcd_showstr(0,5,"youhuan");     lcd_showuint16(8*8,5,youhuan);
+  394   5                 
+  395   5                     lcd_showstr(PAGE_NUM_X-20,DataShowFunction.LineStatus - 1 , "<-");
+  396   5              }break;
+  397   4            }  
+  398   3           }break;
+  399   2           
+  400   2           case SWITCH1_ON:
+  401   2           {
+  402   3            switch (DataShowFunction.PageStatus)
+  403   3             {
+  404   4              case PAGE1: 
+  405   4              {
+  406   5                 lcd_showstr(PAGE_NUM_X-11,PAGE_NUM_Y, "P1");
+  407   5                 lcd_showstr(0,1,"Now_VL");    lcd_showfloat(8*8,1,Now_V.left,4,2);
+  408   5                 lcd_showstr(0,2,"Now_VR");    lcd_showfloat(8*8,2,Now_V.right,4,2);
+  409   5                 lcd_showstr(0,3,"ki");    lcd_showfloat(8*8,3,srpid.ki,4,2);
+  410   5                 lcd_showstr(0,6,"kp");    lcd_showfloat(8*8,6,slpid.kp,4,2);
+  411   5                 lcd_showstr(0,7,"moto");    lcd_showfloat(8*8,7,motospeed,4,2);      
+  412   5                     lcd_showstr(PAGE_NUM_X-10,DataShowFunction.LineStatus - 1 , "<-");
+  413   5              }break;
+  414   4              
+  415   4              case PAGE2: 
+  416   4              {
+  417   5                 lcd_showstr(PAGE_NUM_X-11,PAGE_NUM_Y, "P2");
+  418   5                 lcd_showstr(0,0,"ADC0 4");       lcd_showuint16(7*8,0,ADC_MIN[0]);
+  419   5                 lcd_showstr(0,1,"ADC1 3");       lcd_showuint16(7*8,1,ADC_MIN[1]);
+  420   5                 lcd_showstr(0,2,"ADC2");       lcd_showuint16(7*8,2,ADC_MIN[2]);
+  421   5                 lcd_showstr(0,3,"ADC5 7");       lcd_showuint16(7*8,3,ADC_MIN[5]);
+  422   5                 lcd_showstr(0,4,"ADC6");       lcd_showuint16(7*8,4,ADC_MIN[6]);
+  423   5                     lcd_showstr(PAGE_NUM_X-20,DataShowFunction.LineStatus - 1 , "<-");
+  424   5              }break;
+  425   4            }
+  426   3              
+  427   3            }break;
+  428   2           
+  429   2           case SWITCH2_ON:
+  430   2           {}break;
+  431   2        }
+  432   1      }
+  433          
+  434          
+  435          
+  436          
+  437          //ÓÃ»§½çÃæ(OLED)
+  438          void AppDataShowFunction(void)
+  439          {
+  440   1        PageSelect();                                //Ñ¡ÔñÒ³Ãæ
+  441   1        ChangeParameter(DataShowFunction.PageStatus, DataShowFunction.LineStatus); //²ÎÊýÐÞ¸Ä£¬½öÔÚswitchÈ«²¿¹Ø±
+             -ÕÊ±ÓÐÐ§
+  442   1        lcdCar();
+  443   1      }
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =      3123     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =    ------     ------
+C251 COMPILER V5.60.0,  display                                                            12/07/22  16:41:08  PAGE 8   
+
+  xdata-const size     =    ------     ------
+  edata size           =         6     ------
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =       345     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

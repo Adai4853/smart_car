@@ -1,0 +1,88 @@
+C251 COMPILER V5.60.0,  EM                                                                 12/07/22  16:41:08  PAGE 1   
+
+
+C251 COMPILER V5.60.0, COMPILATION OF MODULE EM
+OBJECT MODULE PLACED IN .\Out_File\EM.obj
+COMPILER INVOKED BY: D:\Software\keil\Keil_v5\C251\BIN\C251.EXE EM.c XSMALL INTR2 WARNINGLEVEL(3) BROWSE INCDIR(..\..\Li
+                    -braries\libraries;..\..\Libraries\seekfree_libraries;..\..\Libraries\seekfree_peripheral;..\CODE;..\USER\inc;..\USER\src
+                    -) DEBUG PRINT(.\Out_File\EM.lst) TABS(2) OBJECT(.\Out_File\EM.obj) 
+
+stmt  level    source
+
+    1          #include "headfile.h"
+    2          #include "common.h"
+    3          
+    4          int dianganqiangdu;
+    5          extern int16 ADC[8];
+    6          int16 data2[10];
+    7          int16 data3[7];
+    8          int AD_max[8]={10,10,10,10,10,10,10,10};
+    9          int AD_min[8]={1000,1000,1000,1000,1000,1000,1000,1000};
+   10          //int32 AD_MinValue1[8] = {50,50,50,50,50,50,50,50};//四路电感最小值
+   11          //int32 AD_MaxValue1[8] = {2500,2500,2500,2500,2500,2500,2500,2500}; //四路电感最大值
+   12          ////int32 AD_MinValue[8] = {50,50,50,50,50,50,50,50};//四路电感最小值
+   13          ////int32 AD_MaxValue[8] = {1000,1000,1000,1000,1000,1000,1000,1000}; //四路电感最大值
+   14          
+   15          //void ADC_Normalization(int AD_Sensor[])//AD值归一化
+   16          //{
+   17          //    float AD_Normalized[8];
+   18          //    for(i=0;i<8;i++)
+   19          //    {
+   20          //        AD_Normalized[i]=(float)(AD_Sensor[i]-AD_MinValue[i])/(float)(AD_MaxValue[i]-AD_MinValue[i]);
+   21          //        if(AD_Normalized[i]<=0.0)
+   22          //        {
+   23          //            AD_Normalized[i]=0.001;
+   24          //        }
+   25          //        if(AD_Normalized[i]>1.0)
+   26          //        {
+   27          //            AD_Normalized[i]=1.0;
+   28          //        }
+   29          //        AD_Normalized[i]=100 * AD_Normalized[i];  //AD[i]归一化后的值，0-100之间
+   30          //        adc[i]=AD_Normalized[i];
+   31          //    }
+   32          //}
+   33          void ADC_Normalization1(int AD_Sensor[])//AD值归一化
+   34          {
+   35   1          float AD_Normalized[8];
+   36   1          for(i=0;i<8;i++)
+   37   1          {
+   38   2              AD_Normalized[i]=(float)(AD_Sensor[i]-ADC_MIN[i])/(float)(ADC_MAX[i]-ADC_MIN[i]);
+   39   2              if(AD_Normalized[i]<=0.0)
+   40   2              {
+   41   3                  AD_Normalized[i]=0.001;
+   42   3              }
+   43   2              if(AD_Normalized[i]>1.0)
+   44   2              {
+   45   3                  AD_Normalized[i]=1.0;
+   46   3              }
+   47   2              AD_Normalized[i]=99 * AD_Normalized[i]+1;  //AD[i]归一化后的值，0-100之间
+   48   2              ADC[i]=AD_Normalized[i];
+   49   2          }
+   50   1      }
+   51          
+
+
+Module Information          Static   Overlayable
+------------------------------------------------
+  code size            =       189     ------
+  ecode size           =    ------     ------
+  data size            =    ------     ------
+C251 COMPILER V5.60.0,  EM                                                                 12/07/22  16:41:08  PAGE 2   
+
+  idata size           =    ------     ------
+  pdata size           =    ------     ------
+  xdata size           =    ------     ------
+  xdata-const size     =    ------     ------
+  edata size           =        68         32
+  bit size             =    ------     ------
+  ebit size            =    ------     ------
+  bitaddressable size  =    ------     ------
+  ebitaddressable size =    ------     ------
+  far data size        =    ------     ------
+  huge data size       =    ------     ------
+  const size           =    ------     ------
+  hconst size          =        40     ------
+End of Module Information.
+
+
+C251 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)
